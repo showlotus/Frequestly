@@ -12,10 +12,12 @@ export class WebSocketManager {
   private socket: WebSocket | null = null;
   private activePort: number | null = null;
 
-  private async init() {
+  private async init(): Promise<boolean> {
     if (!this.activePort) {
       await this.findActivePort();
     }
+
+    return this.activePort !== null;
   }
 
   async connect(): Promise<boolean> {
@@ -23,7 +25,10 @@ export class WebSocketManager {
       return true;
     }
 
-    await this.init();
+    if (!(await this.init())) {
+      return false;
+    }
+
     return this.establishConnection();
   }
 
@@ -67,11 +72,17 @@ export class WebSocketManager {
   }
 
   async checkConnection(): Promise<boolean> {
-    await this.init();
+    if (!(await this.init())) {
+      return false;
+    }
 
-    return fetch(`http://${DESKTOP_APP_CONFIG.BASE_IP}:${this.activePort}`)
-      .then(() => true)
-      .catch(() => false);
+    try {
+      await fetch(`http://${DESKTOP_APP_CONFIG.BASE_IP}:${this.activePort}`);
+      return true;
+    } catch {
+      this.activePort = null;
+      return false;
+    }
   }
 
   private isConnected(): boolean {
@@ -80,23 +91,34 @@ export class WebSocketManager {
 
   private async establishConnection(): Promise<boolean> {
     return new Promise((resolve) => {
-      this.socket = new WebSocket(`ws://${DESKTOP_APP_CONFIG.BASE_IP}:${this.activePort}`);
+      let settled = false;
+      const socket = new WebSocket(`ws://${DESKTOP_APP_CONFIG.BASE_IP}:${this.activePort}`);
+      this.socket = socket;
 
-      this.socket.onopen = () => {
+      socket.onopen = () => {
         console.log("WebSocket connection opened");
+        settled = true;
         resolve(true);
       };
 
-      this.socket.onmessage = (event) => this.handleMessage(event.data);
+      socket.onmessage = (event) => this.handleMessage(event.data);
 
-      this.socket.onerror = (error) => {
+      socket.onerror = (error) => {
         console.error("WebSocket error:", error);
+        if (settled) {
+          return;
+        }
+        settled = true;
         this.cleanup();
         resolve(false);
       };
 
-      this.socket.onclose = () => {
+      socket.onclose = () => {
         console.log("WebSocket connection closed");
+        if (!settled) {
+          settled = true;
+          resolve(false);
+        }
         this.cleanup();
       };
     });
@@ -130,9 +152,14 @@ export class WebSocketManager {
 
   private cleanup() {
     if (this.socket) {
-      this.socket.close();
+      try {
+        this.socket.close();
+      } catch {
+        // Ignore close errors on failed sockets
+      }
       this.socket = null;
     }
+    this.activePort = null;
     removeProxy();
     extensionIconManager.markDisconnectedFromDesktopApp();
     updateExtensionStatus(true);

@@ -1,6 +1,7 @@
 import config from "common/config";
 import { APP_MESSAGES, EXTENSION_MESSAGES, STORAGE_TYPE } from "common/constants";
 import { clearAllRecords, getAllRecords, getRecord, getSuperObject, removeRecord, saveObject } from "common/storage";
+import { isExtensionContextValid, safeSendRuntimeMessage } from "common/runtime";
 import { isAppURL } from "../../utils";
 import { getVariable, setVariable, Variable } from "../../service-worker/variable";
 
@@ -42,7 +43,7 @@ const invokeCallback = (event: MessageEvent): void => {
 };
 
 const delegateMessageToBackground = (message: ContentScriptMessage): void => {
-  chrome.runtime.sendMessage(message, (bgResponse) => {
+  safeSendRuntimeMessage(message).then((bgResponse) => {
     sendResponse(message, bgResponse);
   });
 };
@@ -89,6 +90,10 @@ export const initMessageHandler = () => {
       }
 
       if (event && event.data && event.data.source === constants.PAGE_SCRIPT) {
+        if (!isExtensionContextValid()) {
+          return;
+        }
+
         config.logLevel === "debug" && console.log("Received message:", event.data);
 
         // Check whether it is a response to invoke callback or a request to perform an action

@@ -2,6 +2,7 @@ import { generateUrlPattern, getBlockedDomains, isExtensionEnabled, onBlockListC
 import { WEB_URL, OTHER_WEB_URLS } from "../../../../config/dist/config.build.json";
 import { onVariableChange, Variable } from "../variable";
 import { RuleType } from "common/types";
+import { isInjectableUrl, safeExecuteScript } from "common/runtime";
 import rulesStorageService from "../../rulesStorageService";
 import { globalStateManager } from "./globalStateManager";
 
@@ -115,7 +116,7 @@ const updateCache = (obj: Record<string, any>) => {
   });
 };
 
-const updateTabCache = async (tabId: number, obj: Record<string, any>, frameId?: number) => {
+const updateTabCache = async (tabId: number, obj: Record<string, any>, frameId?: number): Promise<void> => {
   const target: chrome.scripting.InjectionTarget = {
     tabId: tabId,
   };
@@ -126,26 +127,25 @@ const updateTabCache = async (tabId: number, obj: Record<string, any>, frameId?:
     target["allFrames"] = true;
   }
 
-  chrome.scripting.executeScript(
-    {
-      target,
-      func: updateCache,
-      args: [obj],
-      injectImmediately: true,
-      world: "MAIN",
-    },
-    () => {
-      // NOOP
-    }
-  );
+  await safeExecuteScript({
+    target,
+    func: updateCache,
+    args: [obj],
+    injectImmediately: true,
+    world: "MAIN",
+  });
 };
 
-const updateTabRuleCache = async (tabId: number, frameId?: number) => {
+const updateTabRuleCache = async (tabId: number, frameId?: number, tabUrl?: string): Promise<void> => {
+  if (tabUrl !== undefined && !isInjectableUrl(tabUrl)) {
+    return;
+  }
+
   const requestRules = await rulesStorageService.getEnabledRules(RuleType.REQUEST);
   const responseRules = await rulesStorageService.getEnabledRules(RuleType.RESPONSE);
   const delayRules = await rulesStorageService.getEnabledRules(RuleType.DELAY);
 
-  updateTabCache(
+  await updateTabCache(
     tabId,
     {
       responseRules: responseRules,
@@ -164,17 +164,24 @@ export const initClientSideCaching = async () => {
   });
 
   chrome.webNavigation.onCommitted.addListener(async (navigatedTabData) => {
-    if (isExtensionStatusEnabled) {
-      updateTabRuleCache(navigatedTabData.tabId, navigatedTabData.frameId);
-      globalStateManager.initSharedStateCaching(navigatedTabData.tabId);
+    if (!isExtensionStatusEnabled || !isInjectableUrl(navigatedTabData.url)) {
+      return;
     }
+
+    updateTabRuleCache(navigatedTabData.tabId, navigatedTabData.frameId, navigatedTabData.url);
+    globalStateManager.initSharedStateCaching(navigatedTabData.tabId);
   });
 
   rulesStorageService.onRuleOrGroupChange(async () => {
     if (isExtensionStatusEnabled) {
       chrome.tabs.query({}, (tabs) => {
+        if (chrome.runtime.lastError) {
+          return;
+        }
         tabs.forEach((tab) => {
-          updateTabRuleCache(tab.id, undefined);
+          if (isInjectableUrl(tab.url)) {
+            updateTabRuleCache(tab.id, undefined, tab.url);
+          }
         });
       });
     }

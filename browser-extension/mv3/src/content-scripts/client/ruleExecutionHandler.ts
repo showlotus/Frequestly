@@ -1,5 +1,6 @@
 import { Rule } from "common/types";
 import { CLIENT_MESSAGES, EXTENSION_MESSAGES } from "common/constants";
+import { safeSendRuntimeMessage } from "common/runtime";
 import { handleAppliedRuleNotification } from "./testRuleHandler";
 
 class RuleExecutionHandler {
@@ -18,7 +19,7 @@ class RuleExecutionHandler {
   };
 
   getExecutedRules = async () => {
-    return chrome.runtime.sendMessage({
+    return safeSendRuntimeMessage({
       action: EXTENSION_MESSAGES.GET_EXECUTED_RULES,
     });
   };

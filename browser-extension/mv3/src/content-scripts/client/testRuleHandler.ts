@@ -1,5 +1,6 @@
-import config from "common/config";
 import { CLIENT_MESSAGES, EXTENSION_MESSAGES, STORAGE_KEYS } from "common/constants";
+import { safeSendRuntimeMessage } from "common/runtime";
+import { getAppURL } from "common/appUrl";
 import rulesStorageService from "../../rulesStorageService";
 import { getRecord } from "common/storage";
 import { Rule, RuleType } from "common/types";
@@ -17,7 +18,7 @@ export const initTestRuleHandler = () => {
     switch (message.action) {
       case CLIENT_MESSAGES.START_EXPLICIT_RULE_TESTING:
         if (message.record) {
-          chrome.runtime.sendMessage({
+          safeSendRuntimeMessage({
             action: EXTENSION_MESSAGES.START_RECORDING_EXPLICITLY,
             showWidget: false,
           });
@@ -57,7 +58,7 @@ const showExplicitTestRuleWidget = async (ruleId: string) => {
   document.documentElement.appendChild(testRuleWidget);
 
   testRuleWidget.addEventListener("view-results", () => {
-    chrome.runtime.sendMessage({
+    safeSendRuntimeMessage({
       action: EXTENSION_MESSAGES.SAVE_TEST_RULE_RESULT,
       ruleId,
       appliedStatus: testRuleWidget?.getAttribute("applied-status") === "true",
@@ -135,11 +136,11 @@ export const showImplicitTestRuleWidget = async () => {
   testRuleWidget.style.display = "none";
 
   testRuleWidget.addEventListener("view_rule_in_editor", (data: any) => {
-    window.open(`${config.WEB_URL}/rules/editor/edit/${data.detail.ruleId}`, "_blank");
+    window.open(getAppURL(`/rules/editor/edit/${data.detail.ruleId}`), "_blank");
   });
 
   testRuleWidget.addEventListener("open_app_settings", () => {
-    window.open(`${config.WEB_URL}/settings/global-settings`, "_blank");
+    window.open(getAppURL("/settings/global-settings"), "_blank");
   });
 
   // testRuleWidget.addEventListener("rule_applied_listener_active", () => {

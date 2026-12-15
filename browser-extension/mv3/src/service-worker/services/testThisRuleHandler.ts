@@ -2,7 +2,8 @@ import { CLIENT_MESSAGES, EXTENSION_MESSAGES, STORAGE_KEYS } from "common/consta
 import { TAB_SERVICE_DATA, tabService } from "./tabService";
 import { getRecord, saveRecord } from "common/storage";
 import { generateUUID } from "common/utils";
-import config from "common/config";
+import { getAppURL } from "common/appUrl";
+import { safeSendTabMessage } from "common/runtime";
 
 interface TestReport {
   timestamp: number;
@@ -45,13 +46,16 @@ export const saveTestRuleResult = (payload: any, senderTab: chrome.tabs.Tab) => 
     const isParentTabFocussed = tabService.focusTab(senderTab.openerTabId);
     if (!isParentTabFocussed) {
       // create new tab with URL if opener tab does not exist
-      chrome.tabs.create(
-        {
-          url: `${config.WEB_URL}/rules/editor/edit/${payload.ruleId}`,
-        },
-        (tab) => {
-          tabService.ensureTabLoadingComplete(tab.id).then(() => {
-            chrome.tabs.sendMessage(tab.id, {
+      chrome.tabs
+        .create({
+          url: getAppURL(`/rules/editor/edit/${payload.ruleId}`),
+        })
+        .then((tab) => {
+          if (!tab?.id) {
+            return;
+          }
+          return tabService.ensureTabLoadingComplete(tab.id).then(() => {
+            safeSendTabMessage(tab.id, {
               action: EXTENSION_MESSAGES.NOTIFY_TEST_RULE_REPORT_UPDATED,
               testReportId: test_id,
               testPageTabId: senderTab.id,
@@ -59,10 +63,10 @@ export const saveTestRuleResult = (payload: any, senderTab: chrome.tabs.Tab) => 
               appliedStatus: payload.appliedStatus,
             });
           });
-        }
-      );
+        })
+        .catch(() => {});
     } else {
-      chrome.tabs.sendMessage(senderTab.openerTabId, {
+      safeSendTabMessage(senderTab.openerTabId, {
         action: EXTENSION_MESSAGES.NOTIFY_TEST_RULE_REPORT_UPDATED,
         testReportId: test_id,
         testPageTabId: senderTab.id,
@@ -73,8 +77,11 @@ export const saveTestRuleResult = (payload: any, senderTab: chrome.tabs.Tab) => 
   });
 };
 
-export const launchUrlAndStartRuleTesting = (payload: any, openerTabId: chrome.tabs.Tab["id"]) => {
+export const launchUrlAndStartRuleTesting = (payload: any, openerTabId?: chrome.tabs.Tab["id"]) => {
   tabService.createNewTab(payload.url, openerTabId, (tab: chrome.tabs.Tab) => {
+    if (!tab?.id) {
+      return;
+    }
     tabService.setData(tab.id, TAB_SERVICE_DATA.TEST_RULE_DATA, {
       url: payload.url,
       ruleId: payload.ruleId,
@@ -87,13 +94,13 @@ export const handleTestRuleOnClientPageLoad = (tab: chrome.tabs.Tab) => {
   const testRuleData = tabService.getData(tab.id, TAB_SERVICE_DATA.TEST_RULE_DATA);
 
   if (testRuleData) {
-    chrome.tabs.sendMessage(tab.id, {
+    safeSendTabMessage(tab.id, {
       action: CLIENT_MESSAGES.START_EXPLICIT_RULE_TESTING,
       ruleId: testRuleData.ruleId,
       record: testRuleData.record,
     });
   } else {
-    chrome.tabs.sendMessage(tab.id, {
+    safeSendTabMessage(tab.id, {
       action: CLIENT_MESSAGES.START_IMPLICIT_RULE_TESTING,
     });
   }

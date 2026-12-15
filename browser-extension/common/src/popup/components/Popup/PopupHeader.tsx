@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
 import { Button, Col, Row, Switch, Typography, Tooltip } from "antd";
 import { getAppURL } from "../../../appUrl";
+import { safeCreateTab } from "../../../runtime";
 import { EVENT, sendEvent } from "../../events";
 
 interface PopupHeaderProps {
@@ -10,7 +11,7 @@ interface PopupHeaderProps {
 
 const PopupHeader: React.FC<PopupHeaderProps> = ({ isExtensionEnabled, handleToggleExtensionStatus }) => {
   const onOpenAppButtonClick = useCallback(() => {
-    chrome.tabs.create({ url: getAppURL("/rules/my-rules?source=popup") });
+    safeCreateTab(getAppURL("/rules/my-rules?source=popup"));
     sendEvent(EVENT.OPEN_APP_CLICKED);
   }, []);
 

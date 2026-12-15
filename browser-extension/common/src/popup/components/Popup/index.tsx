@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import PopupTabs from "../PopupTabs";
 import { EXTENSION_MESSAGES } from "../../../constants";
+import config from "../../../config";
+import { safeQueryTabs, safeSendRuntimeMessage } from "../../../runtime";
 import PopupHeader from "./PopupHeader";
 import { HttpsRuleOptions } from "../HttpsRuleOptions";
 import { EVENT, sendEvent } from "../../events";
@@ -23,41 +25,61 @@ const Popup: React.FC = () => {
   const [isSessionReplayEnabled, setIsSessionReplayEnabled] = useState<boolean>(false);
 
   useEffect(() => {
-    chrome.tabs.query({ active: true, currentWindow: true }, ([activeTab]) => {
+    safeQueryTabs({ active: true, currentWindow: true }).then(([activeTab]) => {
       setCurrentTab(activeTab);
     });
   }, []);
 
   useEffect(() => {
-    chrome.runtime.sendMessage({ action: EXTENSION_MESSAGES.CHECK_IF_NO_RULES_PRESENT }, (noRulesPresent) => {
-      setIfNoRulesPresent(noRulesPresent);
-      sendEvent(EVENT.POPUP_OPENED, {
-        onboarding_screen_viewed: noRulesPresent,
-      });
-    });
+    safeSendRuntimeMessage<boolean>({ action: EXTENSION_MESSAGES.CHECK_IF_NO_RULES_PRESENT }).then(
+      (noRulesPresent) => {
+        if (typeof noRulesPresent !== "boolean") {
+          return;
+        }
+        setIfNoRulesPresent(noRulesPresent);
+        sendEvent(EVENT.POPUP_OPENED, {
+          onboarding_screen_viewed: noRulesPresent,
+        });
+      }
+    );
 
-    chrome.runtime.sendMessage({ action: EXTENSION_MESSAGES.CHECK_IF_EXTENSION_ENABLED }, setIsExtensionEnabled);
+    safeSendRuntimeMessage<boolean>({ action: EXTENSION_MESSAGES.CHECK_IF_EXTENSION_ENABLED }).then((isEnabled) => {
+      if (typeof isEnabled === "boolean") {
+        setIsExtensionEnabled(isEnabled);
+      }
+    });
   }, []);
 
   useEffect(() => {
-    chrome.runtime
-      .sendMessage({
-        action: EXTENSION_MESSAGES.IS_EXTENSION_BLOCKED_ON_TAB,
-        tabUrl: currentTab?.url,
-      })
-      ?.then(setIsBlockedOnTab);
+    safeSendRuntimeMessage<boolean>({
+      action: EXTENSION_MESSAGES.IS_EXTENSION_BLOCKED_ON_TAB,
+      tabUrl: currentTab?.url,
+    }).then((isBlocked) => {
+      if (typeof isBlocked === "boolean") {
+        setIsBlockedOnTab(isBlocked);
+      }
+    });
   }, [currentTab]);
 
   useEffect(() => {
-    chrome.runtime
-      .sendMessage({
-        action: EXTENSION_MESSAGES.IS_SESSION_REPLAY_ENABLED,
-      })
-      ?.then(setIsSessionReplayEnabled);
+    safeSendRuntimeMessage<boolean>({
+      action: EXTENSION_MESSAGES.IS_SESSION_REPLAY_ENABLED,
+    }).then((isEnabled) => {
+      if (typeof isEnabled === "boolean") {
+        setIsSessionReplayEnabled(isEnabled);
+      }
+    });
   }, []);
 
   const checkIfDesktopAppOpen = useCallback(() => {
-    chrome.runtime.sendMessage({ action: EXTENSION_MESSAGES.CHECK_IF_DESKTOP_APP_OPEN }).then(setIsDesktopAppOpen);
+    if (config.APP_IN_EXTENSION) {
+      setIsDesktopAppOpen(false);
+      return;
+    }
+
+    safeSendRuntimeMessage<boolean>({ action: EXTENSION_MESSAGES.CHECK_IF_DESKTOP_APP_OPEN }).then((isOpen) => {
+      setIsDesktopAppOpen(!!isOpen);
+    });
   }, []);
 
   useEffect(() => {
@@ -68,29 +90,30 @@ const Popup: React.FC = () => {
     console.log("[Popup] handleToggleExtensionStatus", {
       newStatus,
     });
-    chrome.runtime.sendMessage(
-      { action: EXTENSION_MESSAGES.TOGGLE_EXTENSION_STATUS, newStatus },
-      ({ success, updatedStatus }) => {
-        console.log("[Popup] handleToggleExtensionStatus callback", {
-          success,
-          updatedStatus,
-        });
-        if (!success) {
-          message.error("Cannot update extension status. Please contact support.", 0.75);
-          return;
-        }
-        setIsExtensionEnabled(updatedStatus);
-        sendEvent(EVENT.EXTENSION_STATUS_TOGGLED, {
-          isEnabled: updatedStatus,
-        });
+    safeSendRuntimeMessage<{ success?: boolean; updatedStatus?: boolean }>({
+      action: EXTENSION_MESSAGES.TOGGLE_EXTENSION_STATUS,
+      newStatus,
+    }).then((response) => {
+      console.log("[Popup] handleToggleExtensionStatus response", {
+        response,
+      });
+      if (!response?.success) {
+        message.error("Cannot update extension status. Please contact support.", 0.75);
+        return;
       }
-    );
+      setIsExtensionEnabled(response.updatedStatus);
+      sendEvent(EVENT.EXTENSION_STATUS_TOGGLED, {
+        isEnabled: response.updatedStatus,
+      });
+    });
   }, []);
+
+  const isConnectedToDesktopApp = !config.APP_IN_EXTENSION && isProxyApplied;
 
   return (
     <>
       <div className="popup">
-        {isProxyApplied ? (
+        {isConnectedToDesktopApp ? (
           <ConnectedToDesktopView onDisconnectClick={() => setIsProxyApplied(false)} />
         ) : (
           <>
@@ -111,11 +134,13 @@ const Popup: React.FC = () => {
                       <PopupTabs isSessionReplayEnabled={isSessionReplayEnabled} />
                     )}
                     {isSessionReplayEnabled && <SessionRecordingView />}
-                    <DesktopAppProxy
-                      isProxyApplied={isProxyApplied}
-                      onProxyStatusChange={setIsProxyApplied}
-                      isDesktopAppOpen={isDesktopAppOpen}
-                    />
+                    {!config.APP_IN_EXTENSION && (
+                      <DesktopAppProxy
+                        isProxyApplied={isProxyApplied}
+                        onProxyStatusChange={setIsProxyApplied}
+                        isDesktopAppOpen={isDesktopAppOpen}
+                      />
+                    )}
                     <ApiClientContainer />
                   </div>
                 </>

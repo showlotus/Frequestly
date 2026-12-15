@@ -52,46 +52,78 @@ export const initMessageHandler = () => {
     /* From any case, return true when sendResponse is called asynchronously */
     switch (message.action) {
       case EXTENSION_MESSAGES.HANDSHAKE_CLIENT:
+        if (!sender.tab?.id) {
+          break;
+        }
         isExtensionEnabled().then((isExtensionStatusEnabled) => {
           if (!isExtensionStatusEnabled) return;
-          initCustomWidgets(sender.tab?.id, sender.frameId);
-          applyScriptRules(sender.tab?.id, sender.frameId, sender.url, sender.tab?.url);
+          initCustomWidgets(sender.tab.id, sender.frameId);
+          applyScriptRules(sender.tab.id, sender.frameId, sender.url, sender.tab.url);
         });
         break;
 
       case EXTENSION_MESSAGES.CLIENT_PAGE_LOADED:
+        if (!sender.tab?.id) {
+          break;
+        }
         ruleExecutionHandler.processTabCachedRulesExecutions(sender.tab.id);
         handleTestRuleOnClientPageLoad(sender.tab);
         handleSessionRecordingOnClientPageLoad(sender.tab, sender.frameId);
         break;
 
       case EXTENSION_MESSAGES.INIT_SESSION_RECORDER:
+        if (!sender.tab?.id) {
+          sendResponse();
+          break;
+        }
         initSessionRecordingSDK(sender.tab.id, sender.frameId).then(() => sendResponse());
         return true;
 
       case CLIENT_MESSAGES.NOTIFY_SESSION_RECORDING_STARTED:
+        if (!sender.tab?.id) {
+          break;
+        }
         onSessionRecordingStartedNotification(sender.tab.id, message.payload.markRecordingIcon);
         break;
 
       case CLIENT_MESSAGES.NOTIFY_SESSION_RECORDING_STOPPED:
+        if (!sender.tab?.id) {
+          break;
+        }
         onSessionRecordingStoppedNotification(sender.tab.id);
         break;
 
-      case EXTENSION_MESSAGES.START_RECORDING_EXPLICITLY:
-        startRecordingExplicitly(message.tab ?? sender.tab, message.showWidget);
+      case EXTENSION_MESSAGES.START_RECORDING_EXPLICITLY: {
+        const tab = message.tab ?? sender.tab;
+        if (!tab?.id) {
+          break;
+        }
+        startRecordingExplicitly(tab, message.showWidget);
         break;
+      }
 
       case EXTENSION_MESSAGES.START_RECORDING_ON_URL:
         launchUrlAndStartRecording(message.url);
         break;
 
-      case EXTENSION_MESSAGES.STOP_RECORDING:
-        stopRecording(message.tabId ?? sender.tab.id, message.openRecording);
+      case EXTENSION_MESSAGES.STOP_RECORDING: {
+        const tabId = message.tabId ?? sender.tab?.id;
+        if (tabId === undefined) {
+          break;
+        }
+        stopRecording(tabId, message.openRecording);
         break;
+      }
 
-      case EXTENSION_MESSAGES.GET_TAB_SESSION:
-        getTabSession(message.tabId, sendResponse);
+      case EXTENSION_MESSAGES.GET_TAB_SESSION: {
+        const tabId = message.tabId ?? sender.tab?.id;
+        if (tabId === undefined) {
+          sendResponse();
+          break;
+        }
+        getTabSession(tabId, sendResponse);
         return true;
+      }
 
       case EXTENSION_MESSAGES.GET_RULES_AND_GROUPS:
         getRulesAndGroups().then(sendResponse);
@@ -101,9 +133,15 @@ export const initMessageHandler = () => {
         getAPIResponse(message.apiRequest).then(sendResponse);
         return true;
 
-      case EXTENSION_MESSAGES.GET_EXECUTED_RULES:
-        ruleExecutionHandler.getExecutedRules(message.tabId ?? sender.tab.id).then(sendResponse);
+      case EXTENSION_MESSAGES.GET_EXECUTED_RULES: {
+        const tabId = message.tabId ?? sender.tab?.id;
+        if (tabId === undefined) {
+          sendResponse([]);
+          break;
+        }
+        ruleExecutionHandler.getExecutedRules(tabId).then(sendResponse);
         return true;
+      }
 
       case EXTENSION_MESSAGES.CHECK_IF_NO_RULES_PRESENT:
         checkIfNoRulesPresent().then(sendResponse);
@@ -144,34 +182,57 @@ export const initMessageHandler = () => {
           });
         return true;
 
-      case EXTENSION_MESSAGES.WATCH_RECORDING:
-        watchRecording(message.tabId ?? sender.tab?.id);
+      case EXTENSION_MESSAGES.WATCH_RECORDING: {
+        const tabId = message.tabId ?? sender.tab?.id;
+        if (tabId === undefined) {
+          break;
+        }
+        watchRecording(tabId);
         break;
+      }
 
       case EXTENSION_MESSAGES.CACHE_RECORDED_SESSION_ON_PAGE_UNLOAD:
+        if (!sender.tab?.id) {
+          break;
+        }
         cacheRecordedSessionOnClientPageUnload(sender.tab.id, message.payload);
         break;
 
       case EXTENSION_MESSAGES.ON_BEFORE_AJAX_REQUEST:
+        if (!sender.tab?.id) {
+          sendResponse();
+          break;
+        }
         requestProcessor.onBeforeAJAXRequest(sender.tab.id, message.requestDetails).then(sendResponse);
         return true;
 
       case EXTENSION_MESSAGES.ON_ERROR_OCCURRED:
+        if (!sender.tab?.id) {
+          sendResponse();
+          break;
+        }
         requestProcessor.onErrorOccurred(sender.tab.id, message.requestDetails).then(sendResponse);
         return true;
 
       case EXTENSION_MESSAGES.TEST_RULE_ON_URL:
-        launchUrlAndStartRuleTesting(message, sender.tab.id);
+        launchUrlAndStartRuleTesting(message, sender.tab?.id);
         break;
 
       case EXTENSION_MESSAGES.SAVE_TEST_RULE_RESULT:
+        if (!sender.tab) {
+          break;
+        }
         saveTestRuleResult(message, sender.tab);
         break;
 
-      case EXTENSION_MESSAGES.RULE_EXECUTED:
+      case EXTENSION_MESSAGES.RULE_EXECUTED: {
         const requestDetails = { ...message.requestDetails, tabId: message.requestDetails?.tabId || sender.tab?.id };
+        if (requestDetails.tabId === undefined) {
+          break;
+        }
         ruleExecutionHandler.onRuleExecuted(message.rule, requestDetails);
         break;
+      }
 
       case EXTENSION_MESSAGES.IS_EXTENSION_BLOCKED_ON_TAB: {
         if (!message.tabUrl) {
@@ -191,6 +252,9 @@ export const initMessageHandler = () => {
         break;
 
       case EXTENSION_MESSAGES.CACHE_SHARED_STATE:
+        if (!sender.tab?.id) {
+          break;
+        }
         globalStateManager.updateSharedStateInStorage(sender.tab.id, message.sharedState);
         break;
 

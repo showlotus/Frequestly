@@ -1,6 +1,7 @@
 import { EXTENSION_MESSAGES } from "common/constants";
 import { getAllSupportedWebURLs } from "../../utils";
-import config from "common/config";
+import { isInjectableUrl, safeSendTabMessage } from "common/runtime";
+import { getAppURL } from "common/appUrl";
 
 type TabId = chrome.tabs.Tab["id"];
 
@@ -24,6 +25,9 @@ class TabService {
 
   private initTabs() {
     chrome.tabs.query({}, (tabs) => {
+      if (chrome.runtime.lastError) {
+        return;
+      }
       this.map = {};
       tabs.forEach((tab) => this.addOrUpdateTab(tab));
     });
@@ -36,7 +40,11 @@ class TabService {
 
     chrome.tabs.onReplaced.addListener((addedTabId, removedTabId) => {
       this.removeTab(removedTabId);
-      chrome.tabs.get(addedTabId, (tab) => this.addOrUpdateTab(tab));
+      chrome.tabs.get(addedTabId, (tab) => {
+        if (!chrome.runtime.lastError && tab) {
+          this.addOrUpdateTab(tab);
+        }
+      });
     });
 
     chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
@@ -84,8 +92,8 @@ class TabService {
     });
   }
 
-  private sendMessage(tabId: TabId, ...args: [any, any?, ((response: any) => void)?]) {
-    chrome.tabs.sendMessage(tabId, ...args);
+  private sendMessage(tabId: TabId, message: unknown) {
+    safeSendTabMessage(tabId, message);
   }
 
   async getAppTabs(): Promise<chrome.tabs.Tab[]> {
@@ -93,17 +101,23 @@ class TabService {
     let appTabs: chrome.tabs.Tab[] = [];
 
     for (const webURL of webURLs) {
-      const tabs = await chrome.tabs.query({ url: webURL + "/*" });
-      appTabs = [...appTabs, ...tabs];
+      try {
+        const tabs = await chrome.tabs.query({ url: webURL + "/*" });
+        appTabs = [...appTabs, ...tabs];
+      } catch {
+        continue;
+      }
     }
 
     return appTabs;
   }
 
   async createAppTab(): Promise<chrome.tabs.Tab> {
-    const webUrl = config.WEB_URL;
-
-    return chrome.tabs.create({ url: webUrl });
+    try {
+      return await chrome.tabs.create({ url: getAppURL() });
+    } catch {
+      return null;
+    }
   }
 
   addOrUpdateTab(tab: TabData) {
@@ -113,10 +127,21 @@ class TabService {
     }
   }
 
+  isInjectableTab(tabId: TabId): boolean {
+    const url = this.getTabUrl(tabId);
+    return isInjectableUrl(url);
+  }
+
   createNewTab(url: string, openerTabId: TabId, callback: Function) {
-    chrome.tabs.create({ url, openerTabId }, (tab) => {
-      callback(tab);
-    });
+    try {
+      chrome.tabs.create({ url, openerTabId }, (tab) => {
+        if (!chrome.runtime.lastError && tab) {
+          callback(tab);
+        }
+      });
+    } catch {
+      // Extension context may be invalidated
+    }
   }
 
   removeTab(tabId: TabId) {
@@ -130,7 +155,9 @@ class TabService {
       for (const sessionRuleType of Object.values(sessionRulesMap)) {
         ruleIdsToDelete.push(...Object.values(sessionRuleType));
       }
-      chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: ruleIdsToDelete });
+      chrome.declarativeNetRequest
+        .updateSessionRules({ removeRuleIds: ruleIdsToDelete })
+        .catch(() => {});
     }
 
     delete this.map[tabId];
@@ -155,7 +182,16 @@ class TabService {
     if (tab && tab.windowId) {
       try {
         chrome.windows.update(tab.windowId, { focused: true }, () => {
-          chrome.tabs.highlight({ windowId: tab.windowId, tabs: tab.index });
+          if (chrome.runtime.lastError) {
+            return;
+          }
+          try {
+            chrome.tabs.highlight({ windowId: tab.windowId, tabs: tab.index }, () => {
+              void chrome.runtime.lastError;
+            });
+          } catch {
+            // Tab may have been closed
+          }
         });
         return true;
       } catch (e) {
@@ -167,27 +203,37 @@ class TabService {
   }
 
   closeTab(tabId: TabId) {
-    chrome.tabs.remove(tabId);
+    try {
+      chrome.tabs.remove(tabId, () => {
+        void chrome.runtime.lastError;
+      });
+    } catch {
+      // Tab may have been closed or extension context invalidated
+    }
   }
 
   ensureTabLoadingComplete(tabId: TabId): Promise<void> {
     return new Promise(async (resolve, reject) => {
-      const tab = await chrome.tabs.get(tabId);
+      try {
+        const tab = await chrome.tabs.get(tabId);
 
-      if (tab) {
-        if (tab.status === "complete") {
-          resolve();
+        if (tab) {
+          if (tab.status === "complete") {
+            resolve();
+          } else {
+            const handler = (currentTabId: TabId, tabChangeInfo: chrome.tabs.TabChangeInfo) => {
+              if (currentTabId === tabId && tabChangeInfo.status === "complete") {
+                chrome.tabs.onUpdated.removeListener(handler);
+                resolve();
+              }
+            };
+            chrome.tabs.onUpdated.addListener(handler);
+          }
         } else {
-          const handler = (currentTabId: TabId, tabChangeInfo: chrome.tabs.TabChangeInfo) => {
-            if (currentTabId === tabId && tabChangeInfo.status === "complete") {
-              chrome.tabs.onUpdated.removeListener(handler);
-              resolve();
-            }
-          };
-          chrome.tabs.onUpdated.addListener(handler);
+          reject();
         }
-      } else {
-        reject();
+      } catch (error) {
+        reject(error);
       }
     });
   }

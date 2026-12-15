@@ -3,6 +3,7 @@ import BlockedExtension from "../../../../resources/icons/blockedExtension.svg";
 import "./blockedExtensionView.scss";
 import { Button } from "antd";
 import { getAppURL } from "../../../appUrl";
+import { safeCreateTab } from "../../../runtime";
 
 export const BlockedExtensionView = () => {
   return (
@@ -15,9 +16,7 @@ export const BlockedExtensionView = () => {
       <Button
         type="primary"
         onClick={() => {
-          chrome.tabs.create({
-            url: getAppURL("/settings/global-settings?source=popup"),
-          });
+          safeCreateTab(getAppURL("/settings/global-settings?source=popup"));
         }}
       >
         Unblock

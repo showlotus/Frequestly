@@ -1,4 +1,5 @@
 import { EXTENSION_MESSAGES } from "common/constants";
+import { isExtensionContextValid, safeSendRuntimeMessage } from "common/runtime";
 import { initSessionRecording } from "../common/sessionRecorder";
 import { getVariable, Variable } from "../../service-worker/variable";
 import { initPageScriptMessageListener } from "./pageScriptMessageListener";
@@ -8,8 +9,8 @@ import { initExtensionMessageListener } from "../common/extensionMessageListener
 if (document.doctype?.name === "html" || document.contentType?.includes("html")) {
   initExtensionMessageListener();
   getVariable<boolean>(Variable.IS_EXTENSION_ENABLED, true).then((isExtensionStatusEnabled) => {
-    if (isExtensionStatusEnabled) {
-      chrome.runtime.sendMessage({ action: EXTENSION_MESSAGES.HANDSHAKE_CLIENT });
+    if (isExtensionStatusEnabled && isExtensionContextValid()) {
+      safeSendRuntimeMessage({ action: EXTENSION_MESSAGES.HANDSHAKE_CLIENT });
       initSessionRecording();
       initPageScriptMessageListener();
       initTestRuleHandler();

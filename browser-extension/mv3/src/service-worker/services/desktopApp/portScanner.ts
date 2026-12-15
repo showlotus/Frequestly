@@ -1,21 +1,10 @@
 import { DESKTOP_APP_CONFIG } from "./desktopAppConfig";
 
 export class PortScanner {
-  async findActivePort(): Promise<number> {
+  async findActivePort(): Promise<number | null> {
     const startPort = DESKTOP_APP_CONFIG.DEFAULT_PORT;
     const endPort = startPort + DESKTOP_APP_CONFIG.PORT_SCAN_RANGE;
 
-    try {
-      // Try default port first
-      const isStartPortActive = await this.checkPort(startPort);
-      if (isStartPortActive) {
-        return startPort;
-      }
-    } catch (err) {
-      console.log(`Default port ${startPort} not available`);
-    }
-
-    // Scan port range
     for (let port = startPort; port <= endPort; port++) {
       try {
         const isPortActive = await this.checkPort(port);
@@ -27,19 +16,38 @@ export class PortScanner {
       }
     }
 
-    return DESKTOP_APP_CONFIG.DEFAULT_PORT;
+    return null;
   }
 
   private checkPort(port: number): Promise<boolean> {
     return new Promise((resolve, reject) => {
+      let settled = false;
       const ws = new WebSocket(`ws://${DESKTOP_APP_CONFIG.BASE_IP}:${port}`);
-      const timeout = setTimeout(() => {
-        ws.close();
-        reject(new Error("Connection timeout"));
+      let timeout: ReturnType<typeof setTimeout>;
+
+      const finish = (error?: Error) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        clearTimeout(timeout);
+        try {
+          ws.close();
+        } catch {
+          // Ignore close errors on failed sockets
+        }
+        if (error) {
+          reject(error);
+        } else {
+          resolve(true);
+        }
+      };
+
+      timeout = setTimeout(() => {
+        finish(new Error("Connection timeout"));
       }, DESKTOP_APP_CONFIG.TIMEOUTS.CONNECTION);
 
       ws.onopen = () => {
-        clearTimeout(timeout);
         ws.send(JSON.stringify({ type: "handshake" }));
       };
 
@@ -47,21 +55,15 @@ export class PortScanner {
         try {
           const data = JSON.parse(event.data);
           if (data.type === "handshakeResponse") {
-            console.log("!!!debug", "handshakeResponse Received", event.data);
-            clearTimeout(timeout);
-            ws.close();
-            resolve(true);
+            finish();
           }
         } catch {
-          ws.close();
-          reject(new Error("Invalid handshake response"));
+          finish(new Error("Invalid handshake response"));
         }
       };
 
       ws.onerror = () => {
-        clearTimeout(timeout);
-        ws.close();
-        reject(new Error("Connection failed"));
+        finish(new Error("Connection failed"));
       };
     });
   }

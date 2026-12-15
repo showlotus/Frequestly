@@ -1,17 +1,34 @@
 import config from "./config";
+import { isExtensionContextValid } from "./runtime";
+
+const canUseExtensionURL = () => {
+  try {
+    return config.APP_IN_EXTENSION && isExtensionContextValid() && !!chrome.runtime?.getURL;
+  } catch {
+    return false;
+  }
+};
 
 export const getAppURL = (path = "/rules/my-rules") => {
-  if (!config.APP_IN_EXTENSION) {
-    return `${config.WEB_URL}${path}`;
+  if (canUseExtensionURL()) {
+    try {
+      const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+      return `${chrome.runtime.getURL("index.html")}#${normalizedPath}`;
+    } catch {
+      // Extension context may be invalidated
+    }
   }
 
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  return `${chrome.runtime.getURL("index.html")}#${normalizedPath}`;
+  return `${config.WEB_URL}${path}`;
 };
 
 export const getAppOrigin = () => {
-  if (config.APP_IN_EXTENSION) {
-    return new URL(chrome.runtime.getURL("")).origin;
+  if (canUseExtensionURL()) {
+    try {
+      return new URL(chrome.runtime.getURL("")).origin;
+    } catch {
+      // Extension context may be invalidated
+    }
   }
 
   return new URL(config.WEB_URL).origin;

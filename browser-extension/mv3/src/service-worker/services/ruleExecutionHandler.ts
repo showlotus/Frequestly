@@ -1,4 +1,5 @@
 import { Rule } from "common/types";
+import { safeSendTabMessage } from "common/runtime";
 import extensionIconManager from "./extensionIconManager";
 import { DataScope, TAB_SERVICE_DATA, tabService } from "./tabService";
 import rulesStorageService from "../../rulesStorageService";
@@ -60,9 +61,11 @@ class RuleExecutionHandler {
   ) => {
     const tabDataScope = isMainOrPrerenderedFrame ? DataScope.TAB : DataScope.PAGE;
 
-    extensionIconManager.markRuleExecuted(requestDetails.tabId);
+    if (typeof requestDetails.tabId === "number" && requestDetails.tabId >= 0) {
+      extensionIconManager.markRuleExecuted(requestDetails.tabId);
+    }
 
-    chrome.tabs.sendMessage(requestDetails.tabId, {
+    safeSendTabMessage(requestDetails.tabId, {
       action: CLIENT_MESSAGES.NOTIFY_RULE_EXECUTED,
       rule,
     });

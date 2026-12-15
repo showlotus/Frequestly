@@ -3,6 +3,8 @@ import { Row } from "antd";
 import { PrimaryActionButton } from "../common/PrimaryActionButton";
 import { CheckCircleOutlined } from "@ant-design/icons";
 import { EXTENSION_MESSAGES } from "../../../constants";
+import config from "../../../config";
+import { safeSendRuntimeMessage } from "../../../runtime";
 import ConnectToDesktopIcon from "../../../../resources/icons/connectToDesktop.svg";
 import "./desktopAppProxy.scss";
 
@@ -14,21 +16,26 @@ interface DesktopAppProxyProps {
 
 const DesktopAppProxy: React.FC<DesktopAppProxyProps> = ({ isProxyApplied, onProxyStatusChange, isDesktopAppOpen }) => {
   const connectToDesktopApp = useCallback(() => {
-    chrome.runtime
-      .sendMessage({ action: EXTENSION_MESSAGES.CONNECT_TO_DESKTOP_APP })
-      .then(onProxyStatusChange)
-      .catch(() => onProxyStatusChange(false));
-  }, []);
+    safeSendRuntimeMessage<boolean>({ action: EXTENSION_MESSAGES.CONNECT_TO_DESKTOP_APP }).then((connected) => {
+      onProxyStatusChange(!!connected);
+    });
+  }, [onProxyStatusChange]);
 
   const checkIfProxyApplied = useCallback(() => {
-    chrome.runtime.sendMessage({ action: EXTENSION_MESSAGES.IS_PROXY_APPLIED }).then(onProxyStatusChange);
-  }, []);
+    safeSendRuntimeMessage<boolean>({ action: EXTENSION_MESSAGES.IS_PROXY_APPLIED }).then((isApplied) => {
+      if (typeof isApplied === "boolean") {
+        onProxyStatusChange(isApplied);
+      }
+    });
+  }, [onProxyStatusChange]);
 
   useEffect(() => {
-    checkIfProxyApplied();
-  }, []);
+    if (!config.APP_IN_EXTENSION) {
+      checkIfProxyApplied();
+    }
+  }, [checkIfProxyApplied]);
 
-  if (!isDesktopAppOpen && !isProxyApplied) {
+  if (config.APP_IN_EXTENSION || (!isDesktopAppOpen && !isProxyApplied)) {
     return null;
   }
 

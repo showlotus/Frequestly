@@ -1,3 +1,4 @@
+import config from "common/config";
 import { EXTENSION_MESSAGES } from "common/constants";
 import { applyProxy, ProxyDetails } from "../proxy";
 import { WebSocketManager } from "./webSocketManager";
@@ -11,6 +12,10 @@ export class DesktopAppManager {
   private wsManager = new WebSocketManager();
 
   async connectAndSetupProxy(): Promise<boolean> {
+    if (config.APP_IN_EXTENSION) {
+      return false;
+    }
+
     const isConnected = await this.wsManager.connect();
     if (!isConnected) {
       return false;
@@ -51,10 +56,18 @@ export class DesktopAppManager {
   }
 
   async disconnect(): Promise<void> {
+    if (config.APP_IN_EXTENSION) {
+      return;
+    }
+
     await this.wsManager.disconnect();
   }
 
   async checkDesktopAppStatus(): Promise<boolean> {
+    if (config.APP_IN_EXTENSION) {
+      return false;
+    }
+
     return this.wsManager.checkConnection();
   }
 }

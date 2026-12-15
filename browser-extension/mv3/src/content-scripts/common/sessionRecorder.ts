@@ -1,4 +1,5 @@
 import { CLIENT_MESSAGES, EXTENSION_MESSAGES } from "common/constants";
+import { isExtensionContextValid, safeSendRuntimeMessage } from "common/runtime";
 import { SessionRecordingConfig } from "common/types";
 import { cloneDetails } from "../utils";
 
@@ -40,7 +41,7 @@ export const initSessionRecording = () => {
 const sendPageShowPersistedEvent = () => {
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) {
-      chrome.runtime.sendMessage({
+      safeSendRuntimeMessage({
         action: CLIENT_MESSAGES.NOTIFY_PAGE_LOADED_FROM_CACHE,
         payload: {
           isRecordingSession: sessionRecorderState.isRecording,
@@ -58,8 +59,9 @@ const initRecorder = async () => {
   return new Promise<void>((resolve) => {
     if (isRecorderInitialized) {
       resolve();
+      return;
     }
-    chrome.runtime.sendMessage({ action: EXTENSION_MESSAGES.INIT_SESSION_RECORDER }, () => {
+    safeSendRuntimeMessage({ action: EXTENSION_MESSAGES.INIT_SESSION_RECORDER }).then(() => {
       isRecorderInitialized = true;
       resolve();
     });
@@ -149,7 +151,7 @@ const addListeners = () => {
       sendResponseToRuntime(event.data.action, event.data.payload);
     } else if (event.data.action === "sessionRecordingStarted") {
       sessionRecorderState.isRecording = true;
-      chrome.runtime.sendMessage({
+      safeSendRuntimeMessage({
         action: CLIENT_MESSAGES.NOTIFY_SESSION_RECORDING_STARTED,
         payload: {
           markRecordingIcon: sessionRecorderState.markRecordingIcon,
@@ -171,7 +173,7 @@ const addListeners = () => {
       hideManualModeWidget();
       hideAutoModeWidget();
 
-      chrome.runtime.sendMessage({
+      safeSendRuntimeMessage({
         action: CLIENT_MESSAGES.NOTIFY_SESSION_RECORDING_STOPPED,
       });
     }
@@ -179,7 +181,10 @@ const addListeners = () => {
 
   window.addEventListener("beforeunload", () => {
     sendMessageToClient("getSessionData", null, (session) => {
-      chrome.runtime.sendMessage({
+      if (!isExtensionContextValid()) {
+        return;
+      }
+      safeSendRuntimeMessage({
         action: EXTENSION_MESSAGES.CACHE_RECORDED_SESSION_ON_PAGE_UNLOAD,
         payload: {
           session,
@@ -213,14 +218,14 @@ const showManualModeRecordingWidget = () => {
     document.documentElement.appendChild(widget);
 
     widget.addEventListener("stop", () => {
-      chrome.runtime.sendMessage({
+      safeSendRuntimeMessage({
         action: EXTENSION_MESSAGES.STOP_RECORDING,
         openRecording: true,
       });
     });
 
     widget.addEventListener("discard", () => {
-      chrome.runtime.sendMessage({
+      safeSendRuntimeMessage({
         action: EXTENSION_MESSAGES.STOP_RECORDING,
       });
     });
@@ -266,7 +271,7 @@ const showAutoModeRecordingWidget = () => {
     document.documentElement.appendChild(widget);
 
     widget.addEventListener("watch", () => {
-      chrome.runtime.sendMessage({
+      safeSendRuntimeMessage({
         action: EXTENSION_MESSAGES.WATCH_RECORDING,
       });
     });
@@ -294,10 +299,17 @@ const hideAutoModeWidget = () => {
 };
 
 const showToast = () => {
+  let iconPath = "";
+  try {
+    iconPath = chrome.runtime.getURL("resources/images/128x128.png");
+  } catch {
+    // Extension context may be invalidated
+  }
+
   const rqToast = document.createElement("rq-toast");
   rqToast.classList.add("rq-element");
   rqToast.setAttribute("heading", "Requestly is recording session on this tab!");
-  rqToast.setAttribute("icon-path", chrome.runtime.getURL("resources/images/128x128.png"));
+  rqToast.setAttribute("icon-path", iconPath);
   const rqToastContent = `
   <div slot="content">
     You can save up to last 5 minutes anytime by clicking on Requestly extension icon to save & upload activity for this tab.

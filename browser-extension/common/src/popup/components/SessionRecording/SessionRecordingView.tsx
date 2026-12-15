@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Row, Tooltip } from "antd";
 import { CLIENT_MESSAGES, EXTENSION_MESSAGES } from "../../../constants";
+import { safeCreateTab, safeQueryTabs, safeSendRuntimeMessage, safeSendTabMessage } from "../../../runtime";
 import { PrimaryActionButton } from "../common/PrimaryActionButton";
 import SettingIcon from "../../../../resources/icons/setting.svg";
 import PlayRecordingIcon from "../../../../resources/icons/playRecording.svg";
@@ -21,7 +22,7 @@ const SessionRecordingView: React.FC = () => {
 
   const startRecordingOnClick = useCallback(() => {
     sendEvent(EVENT.START_RECORDING_CLICKED, { type: "manual" });
-    chrome.runtime.sendMessage({
+    safeSendRuntimeMessage({
       action: EXTENSION_MESSAGES.START_RECORDING_EXPLICITLY,
       tab: activeTab,
       showWidget: true,
@@ -33,7 +34,7 @@ const SessionRecordingView: React.FC = () => {
   const viewRecordingOnClick = useCallback(() => {
     if (isManualMode) {
       sendEvent(EVENT.STOP_RECORDING_CLICKED, { recording_mode: "manual" });
-      chrome.runtime.sendMessage({
+      safeSendRuntimeMessage({
         action: EXTENSION_MESSAGES.STOP_RECORDING,
         tabId: currentTabId,
         openRecording: true,
@@ -41,7 +42,7 @@ const SessionRecordingView: React.FC = () => {
       setIsRecordingSession(false);
     } else {
       sendEvent(EVENT.VIEW_RECORDING_CLICKED, { recording_mode: "auto" });
-      chrome.runtime.sendMessage({
+      safeSendRuntimeMessage({
         action: EXTENSION_MESSAGES.WATCH_RECORDING,
         tabId: currentTabId,
       });
@@ -49,33 +50,39 @@ const SessionRecordingView: React.FC = () => {
   }, [isManualMode, currentTabId]);
 
   useEffect(() => {
-    chrome.tabs.query({ currentWindow: true, active: true }, ([activeTab]) => {
+    safeQueryTabs({ currentWindow: true, active: true }).then(([activeTab]) => {
       setActiveTab(activeTab);
-      chrome.tabs.sendMessage(
-        activeTab.id,
+      safeSendTabMessage<boolean>(
+        activeTab?.id,
         { action: CLIENT_MESSAGES.IS_RECORDING_SESSION },
-        { frameId: 0 },
-        setIsRecordingSession
-      );
+        { frameId: 0 }
+      ).then((isRecording) => {
+        if (typeof isRecording === "boolean") {
+          setIsRecordingSession(isRecording);
+        }
+      });
     });
   }, []);
 
   useEffect(() => {
     if (currentTabId) {
-      chrome.tabs.sendMessage(
+      safeSendTabMessage<boolean>(
         currentTabId,
         {
           action: CLIENT_MESSAGES.IS_EXPLICIT_RECORDING_SESSION,
         },
-        { frameId: 0 },
-        setIsManualMode
-      );
+        { frameId: 0 }
+      ).then((isManual) => {
+        if (typeof isManual === "boolean") {
+          setIsManualMode(isManual);
+        }
+      });
     }
   }, [currentTabId]);
 
   const handleConfigureBtnClick = useCallback(() => {
     sendEvent(EVENT.SESSION_RECORDINGS_CONFIG_OPENED);
-    chrome.tabs.create({ url: getAppURL("/settings/sessionbook?source=popup") });
+    safeCreateTab(getAppURL("/settings/sessionbook?source=popup"));
   }, []);
 
   const watchReplayBtnTooltipContent =

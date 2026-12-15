@@ -1,4 +1,5 @@
 import { EXTENSION_MESSAGES } from "common/constants";
+import { isExtensionContextValid, safeSendRuntimeMessage } from "common/runtime";
 import { isExtensionEnabled } from "../../utils";
 import { initMessageHandler } from "./messageHandler";
 import { initSessionRecording } from "../common/sessionRecorder";
@@ -15,8 +16,8 @@ document.documentElement.setAttribute("rq-ext-id", chrome.runtime.id);
 initMessageHandler();
 initExtensionMessageListener();
 isExtensionEnabled().then((isExtensionStatusEnabled) => {
-  if (isExtensionStatusEnabled) {
-    chrome.runtime.sendMessage({ action: EXTENSION_MESSAGES.HANDSHAKE_CLIENT });
+  if (isExtensionStatusEnabled && isExtensionContextValid()) {
+    safeSendRuntimeMessage({ action: EXTENSION_MESSAGES.HANDSHAKE_CLIENT });
     initSessionRecording();
   }
 });

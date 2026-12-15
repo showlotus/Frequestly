@@ -11,6 +11,7 @@ import { icons } from "../../ruleTypeIcons";
 import { Rule, RuleType } from "../../../types";
 import { EVENT, sendEvent } from "../../events";
 import { getAppURL } from "../../../appUrl";
+import { safeCreateTab, safeQueryTabs, safeSendRuntimeMessage } from "../../../runtime";
 import "./popupTabs.css";
 import { EXTENSION_MESSAGES } from "../../../constants";
 
@@ -28,19 +29,16 @@ const PopupTabs: React.FC<{
   const [activeTabKey, setActiveTabKey] = useState(PopupTabKey.PINNED_RULES);
 
   useEffect(() => {
-    chrome.tabs.query({ currentWindow: true, active: true }, ([activeTab]) => {
-      chrome.runtime.sendMessage(
-        {
-          tabId: activeTab.id,
-          action: EXTENSION_MESSAGES.GET_EXECUTED_RULES,
-        },
-        (rules) => {
-          if (rules.length) {
-            setActiveTabKey(PopupTabKey.EXECUTED_RULES);
-            setExecutedRules(rules);
-          }
+    safeQueryTabs({ currentWindow: true, active: true }).then(([activeTab]) => {
+      safeSendRuntimeMessage<Rule[]>({
+        tabId: activeTab?.id,
+        action: EXTENSION_MESSAGES.GET_EXECUTED_RULES,
+      }).then((rules) => {
+        if (rules?.length) {
+          setActiveTabKey(PopupTabKey.EXECUTED_RULES);
+          setExecutedRules(rules);
         }
-      );
+      });
     });
   }, []);
 
@@ -86,7 +84,7 @@ const PopupTabs: React.FC<{
     }
 
     setIsRuleDropdownOpen(false);
-    chrome.tabs.create({ url });
+    safeCreateTab(url);
   };
 
   const ruleDropdownItemsMap = useMemo(

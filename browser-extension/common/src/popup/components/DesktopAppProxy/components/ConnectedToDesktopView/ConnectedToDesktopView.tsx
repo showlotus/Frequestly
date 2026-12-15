@@ -2,7 +2,8 @@ import React, { useCallback } from "react";
 import { Button } from "antd";
 import ConnectedToDesktopIcon from "../../../../../../resources/icons/connectedToDesktop.svg";
 import "./connectedToDesktopView.scss";
-import { EXTENSION_MESSAGES } from "src/constants";
+import { EXTENSION_MESSAGES } from "../../../../../constants";
+import { safeSendRuntimeMessage } from "../../../../../runtime";
 
 interface ConnectedToDesktopViewProps {
   onDisconnectClick: () => void;
@@ -10,10 +11,7 @@ interface ConnectedToDesktopViewProps {
 
 export const ConnectedToDesktopView = ({ onDisconnectClick }: ConnectedToDesktopViewProps) => {
   const handleDisconnectFromDesktopApp = useCallback(() => {
-    chrome.runtime
-      .sendMessage({ action: EXTENSION_MESSAGES.DISCONNECT_FROM_DESKTOP_APP })
-      .then(onDisconnectClick)
-      .catch(onDisconnectClick);
+    safeSendRuntimeMessage({ action: EXTENSION_MESSAGES.DISCONNECT_FROM_DESKTOP_APP }).then(onDisconnectClick);
   }, []);
   return (
     <div className="desktop-app-connected-view">

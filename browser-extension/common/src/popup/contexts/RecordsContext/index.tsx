@@ -5,6 +5,7 @@ import { recordsInitialState, recordsReducer } from "./recordsReducer";
 import { RecordsAction, RecordsActionType, RecordsObject } from "./types";
 import { saveRecord } from "../../../storage";
 import { updateLastUpdatedTS } from "../../../utils";
+import { safeSendRuntimeMessage } from "../../../runtime";
 
 interface IRecordsContext extends Record<string, unknown> {
   rules: RecordsObject<Rule>;
@@ -26,7 +27,12 @@ export const RecordsProvider: React.FC<RecordsProviderProps> = ({ children }) =>
   const [{ rules, groups }, recordsDispatch] = useReducer(recordsReducer, recordsInitialState);
 
   useEffect(() => {
-    chrome.runtime.sendMessage({ action: EXTENSION_MESSAGES.GET_RULES_AND_GROUPS }, (records) => {
+    safeSendRuntimeMessage<{ rules: Rule[]; groups: Group[] }>({
+      action: EXTENSION_MESSAGES.GET_RULES_AND_GROUPS,
+    }).then((records) => {
+      if (!records) {
+        return;
+      }
       recordsDispatch({
         type: RecordsActionType.INITIALIZE_RULES_AND_GROUPS,
         payload: records,
@@ -45,7 +51,7 @@ export const RecordsProvider: React.FC<RecordsProviderProps> = ({ children }) =>
     });
 
     updateLastUpdatedTS();
-    chrome.runtime.sendMessage({
+    safeSendRuntimeMessage({
       action: EXTENSION_MESSAGES.NOTIFY_RECORD_UPDATED_IN_POPUP,
       payload: updatedRule,
     });
@@ -62,7 +68,7 @@ export const RecordsProvider: React.FC<RecordsProviderProps> = ({ children }) =>
     });
 
     updateLastUpdatedTS();
-    chrome.runtime.sendMessage({
+    safeSendRuntimeMessage({
       action: EXTENSION_MESSAGES.NOTIFY_RECORD_UPDATED_IN_POPUP,
       payload: updatedGroup,
     });

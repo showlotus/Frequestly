@@ -1,4 +1,5 @@
 import { isUrlInBlockList } from "../../utils";
+import { isInjectableUrl } from "common/runtime";
 import { tabService } from "./tabService";
 
 interface ExtensionIconConfig {
@@ -39,6 +40,11 @@ class ExtensionIconManager {
     });
   }
 
+  #isRestrictedTab(tabId: number) {
+    const tabUrl = tabService.getTabUrl(tabId);
+    return tabUrl !== undefined && !isInjectableUrl(tabUrl);
+  }
+
   #getDefaultConfig(): ExtensionIconConfig {
     return {
       ruleExecuted: false,
@@ -75,6 +81,10 @@ class ExtensionIconManager {
   }
 
   #updateIconState(tabId: number, newConfigKey?: keyof ExtensionIconConfig, newConfigValue?: boolean) {
+    if (this.#isRestrictedTab(tabId)) {
+      return;
+    }
+
     let config = tabService.getPageData(tabId, this.#CONSTANTS.PAGE_DATA_ICON_CONFIG) ?? this.#getDefaultConfig();
 
     if (newConfigKey && config[newConfigKey] !== newConfigValue) {
@@ -91,11 +101,14 @@ class ExtensionIconManager {
   }
 
   #setExtensionIcon(path: string, tabId?: number) {
-    if (tabId === undefined) {
-      // Does not work
-      chrome.action.setIcon({ path });
-    } else {
-      chrome.action.setIcon({ path, tabId });
+    try {
+      const details = tabId === undefined ? { path } : { path, tabId };
+      chrome.action.setIcon(details, () => {
+        // Read lastError to suppress unchecked runtime.lastError when tab is gone
+        void chrome.runtime.lastError;
+      });
+    } catch {
+      // Tab may have been closed or extension context invalidated
     }
   }
 

@@ -21,20 +21,28 @@ export const formatDate = (dateInMillis: number, format: string): string => {
 };
 
 export const getAllSupportedWebURLs = () => {
-  const webURLsSet = new Set([config.WEB_URL, ...config.OTHER_WEB_URLS]);
+  const webURLsSet = new Set([config.WEB_URL, ...(config.OTHER_WEB_URLS ?? [])]);
   return [...webURLsSet];
 };
 
 export const getAllSupportedAppOrigins = () => {
   const supportedOriginsSet = new Set([]);
 
-  if (typeof chrome !== "undefined" && chrome.runtime?.getURL) {
-    supportedOriginsSet.add(new URL(chrome.runtime.getURL("")).origin);
+  try {
+    if (typeof chrome !== "undefined" && chrome.runtime?.id && chrome.runtime?.getURL) {
+      supportedOriginsSet.add(new URL(chrome.runtime.getURL("")).origin);
+    }
+  } catch {
+    // Extension context may be invalidated
   }
 
   getAllSupportedWebURLs().forEach((url) => {
-    const origin = new URL(url).origin;
-    supportedOriginsSet.add(origin);
+    try {
+      const origin = new URL(url).origin;
+      supportedOriginsSet.add(origin);
+    } catch {
+      // Ignore invalid URL
+    }
   });
   return [...supportedOriginsSet];
 };
@@ -127,7 +135,10 @@ export const getBlockedDomains = async () => {
 
 export const isUrlInBlockList = async (url: string) => {
   const blockedDomains = await getBlockedDomains();
-  return blockedDomains?.some((domain) => {
+  if (!blockedDomains) {
+    return false;
+  }
+  return blockedDomains.some((domain) => {
     return matchSourceUrl(
       {
         key: SourceKey.HOST,
@@ -145,9 +156,13 @@ export const onBlockListChange = (callback: () => void) => {
       keyFilter: STORAGE_KEYS.BLOCKED_DOMAINS,
     },
     () => {
-      cacheBlockedDomains().then(() => {
-        callback?.();
-      });
+      cacheBlockedDomains()
+        .then(() => {
+          callback?.();
+        })
+        .catch(() => {
+          // Extension context may be invalidated
+        });
     }
   );
 };

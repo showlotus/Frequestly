@@ -1,4 +1,5 @@
 import { CLIENT_MESSAGES, EXTENSION_MESSAGES } from "common/constants";
+import { safeSendRuntimeMessage } from "common/runtime";
 import { sendExtensionMessage } from "../app/messageHandler";
 
 /**
@@ -10,7 +11,7 @@ export const initExtensionMessageListener = () => {
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     switch (message.action) {
       case EXTENSION_MESSAGES.CLIENT_PAGE_LOADED:
-        chrome.runtime.sendMessage({ action: EXTENSION_MESSAGES.CLIENT_PAGE_LOADED });
+        safeSendRuntimeMessage({ action: EXTENSION_MESSAGES.CLIENT_PAGE_LOADED });
         break;
 
       case EXTENSION_MESSAGES.NOTIFY_TEST_RULE_REPORT_UPDATED:

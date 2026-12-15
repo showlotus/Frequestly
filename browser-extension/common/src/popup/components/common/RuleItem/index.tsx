@@ -3,6 +3,7 @@ import { Col, Popconfirm, Row, Switch, Tooltip } from "antd";
 import PinAction from "../PinAction";
 import { Rule, Status } from "../../../../types";
 import { getAppURL } from "../../../../appUrl";
+import { safeCreateTab } from "../../../../runtime";
 import { RULE_TITLES } from "../../../../constants";
 import { useRecords } from "../../../contexts/RecordsContext";
 import { icons } from "../../../ruleTypeIcons";
@@ -62,7 +63,7 @@ const RuleItem: React.FC<RuleItemProps> = ({
           className="record-name-container link"
           onClick={() => {
             sendEvent(EVENT.EXTENSION_RULE_CLICKED, { rule_type: rule.ruleType });
-            chrome.tabs.create({ url: getAppURL(`/rules/editor/edit/${rule.id}`) });
+            safeCreateTab(getAppURL(`/rules/editor/edit/${rule.id}`));
           }}
         >
           <Row wrap={false} align="middle" className="rule-name-container">

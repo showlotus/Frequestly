@@ -1,9 +1,10 @@
 import { CLIENT_MESSAGES } from "common/constants";
 import { getRecord } from "common/storage";
 import { AutoRecordingMode, SessionRecordingConfig, SourceKey, SourceOperator } from "common/types";
+import { safeSendTabMessage } from "common/runtime";
+import { getAppURL } from "common/appUrl";
 import { matchSourceUrl } from "../../common/ruleMatcher";
 import { injectWebAccessibleScript } from "./utils";
-import config from "common/config";
 import { TAB_SERVICE_DATA, tabService } from "./tabService";
 import extensionIconManager from "./extensionIconManager";
 import { isExtensionEnabled } from "../../utils";
@@ -60,28 +61,28 @@ export const onSessionRecordingStoppedNotification = (tabId: number) => {
   extensionIconManager.markNotRecording(tabId);
 };
 
-export const getTabSession = (tabId: number, callback: () => void) => {
-  chrome.tabs.sendMessage(
+export const getTabSession = async (tabId: number, callback: (session?: any) => void) => {
+  const session = await safeSendTabMessage(
     tabId,
     { action: CLIENT_MESSAGES.GET_TAB_SESSION },
-    { frameId: 0 }, // top frame
-    callback
+    { frameId: 0 } // top frame
   );
+  callback?.(session);
 };
 
 export const watchRecording = (tabId: number) => {
-  chrome.tabs.create({ url: `${config.WEB_URL}/sessions/draft/${tabId}` });
+  chrome.tabs.create({ url: getAppURL(`/sessions/draft/${tabId}`) }).catch(() => {});
 };
 
-const startRecording = (tabId: number, config: Record<string, any>) => {
-  return chrome.tabs.sendMessage(tabId, {
+const startRecording = async (tabId: number, recordingConfig: Record<string, any>) => {
+  return safeSendTabMessage(tabId, {
     action: CLIENT_MESSAGES.START_RECORDING,
-    payload: config,
+    payload: recordingConfig,
   });
 };
 
 export const stopRecording = (tabId: number, openRecording: boolean) => {
-  chrome.tabs.sendMessage(tabId, { action: CLIENT_MESSAGES.STOP_RECORDING }, () => {
+  safeSendTabMessage(tabId, { action: CLIENT_MESSAGES.STOP_RECORDING }).then(() => {
     tabService.removeData(tabId, TAB_SERVICE_DATA.SESSION_RECORDING);
   });
 
@@ -107,13 +108,19 @@ export const startRecordingExplicitly = async (tab: chrome.tabs.Tab, showWidget:
 };
 
 export const launchUrlAndStartRecording = (url: string) => {
-  chrome.tabs.create({ url }, (tab) => {
-    tabService.setData(tab.id, TAB_SERVICE_DATA.SESSION_RECORDING, {
-      notify: true,
-      explicit: true,
-      showWidget: true,
-    });
-  });
+  chrome.tabs
+    .create({ url })
+    .then((tab) => {
+      if (!tab?.id) {
+        return;
+      }
+      tabService.setData(tab.id, TAB_SERVICE_DATA.SESSION_RECORDING, {
+        notify: true,
+        explicit: true,
+        showWidget: true,
+      });
+    })
+    .catch(() => {});
 };
 
 export const handleSessionRecordingOnClientPageLoad = async (tab: chrome.tabs.Tab, frameId: number) => {

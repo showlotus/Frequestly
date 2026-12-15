@@ -1,5 +1,9 @@
 export const isExtensionManifestV3 = (): boolean => {
-  return chrome.runtime.getManifest()["manifest_version"] === 3;
+  try {
+    return chrome.runtime.getManifest()["manifest_version"] === 3;
+  } catch {
+    return false;
+  }
 };
 
 export const updateItemInCollection = <T extends { id: string }>(collection: T[], updatedItem: T): T[] => {
@@ -7,5 +11,9 @@ export const updateItemInCollection = <T extends { id: string }>(collection: T[]
 };
 
 export const getExtensionVersion = (): string => {
-  return chrome.runtime.getManifest().version;
+  try {
+    return chrome.runtime.getManifest().version;
+  } catch {
+    return "";
+  }
 };

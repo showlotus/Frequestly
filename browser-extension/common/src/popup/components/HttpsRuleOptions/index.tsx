@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { Tooltip } from "antd";
 import { getAppURL } from "../../../appUrl";
+import { safeCreateTab } from "../../../runtime";
 import { icons } from "../../ruleTypeIcons";
 import ExternalLinkIcon from "../../../../resources/icons/externalLink.svg";
 import { PrimaryActionButton } from "../common/PrimaryActionButton";
@@ -60,7 +61,7 @@ export const HttpsRuleOptions: React.FC = () => {
               icon={icon}
               onClick={() => {
                 sendEvent(EVENT.RULE_CREATION_WORKFLOW_STARTED, { rule_type: ruleType });
-                chrome.tabs.create({ url: editorLink });
+                safeCreateTab(editorLink);
               }}
             >
               {title}
@@ -72,7 +73,7 @@ export const HttpsRuleOptions: React.FC = () => {
         className="view-more-options-link"
         onClick={() => {
           sendEvent(EVENT.EXTENSION_VIEW_ALL_MODIFICATIONS_CLICKED);
-          chrome.tabs.create({ url: getAppURL("/rules/create?source=popup") });
+          safeCreateTab(getAppURL("/rules/create?source=popup"));
         }}
       >
         View more options <ExternalLinkIcon />

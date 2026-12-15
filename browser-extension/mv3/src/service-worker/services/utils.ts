@@ -1,4 +1,5 @@
 import { ScriptAttributes, ScriptCodeType, ScriptObject, ScriptType } from "common/types";
+import { safeExecuteScript, safeSendTabMessage } from "common/runtime";
 import { setVariable, Variable } from "../variable";
 import { sendMessageToApp } from "./messageHandler/sender";
 import { CLIENT_MESSAGES } from "common/constants";
@@ -114,17 +115,14 @@ export const injectScript = (script: ScriptObject, target: chrome.scripting.Inje
 
     const scriptRuleAttributes: ScriptAttributes[] = script.attributes ?? [];
 
-    chrome.scripting.executeScript(
-      {
-        target,
-        func,
-        args: [script.value, scriptRuleAttributes, script.loadTime === "afterPageLoad"],
-        world: "MAIN",
-        // @ts-ignore
-        injectImmediately: true,
-      },
-      resolve
-    );
+    safeExecuteScript({
+      target,
+      func,
+      args: [script.value, scriptRuleAttributes, script.loadTime === "afterPageLoad"],
+      world: "MAIN",
+      // @ts-ignore
+      injectImmediately: true,
+    }).then(resolve);
   });
 };
 
@@ -133,16 +131,13 @@ export const injectWebAccessibleScript = (
   target: chrome.scripting.InjectionTarget
 ): Promise<unknown> => {
   return new Promise((resolve) => {
-    chrome.scripting.executeScript(
-      {
-        target,
-        files: [scriptPath],
-        world: "MAIN",
-        // @ts-ignore
-        injectImmediately: true,
-      },
-      resolve
-    );
+    safeExecuteScript({
+      target,
+      files: [scriptPath],
+      world: "MAIN",
+      // @ts-ignore
+      injectImmediately: true,
+    }).then(resolve);
   });
 };
 
@@ -206,7 +201,7 @@ export const triggerOpenCurlModalMessage = async (
     };
 
     // Send message without expecting a response (one-way notification)
-    chrome.tabs.sendMessage(newTab.id, message);
+    safeSendTabMessage(newTab.id, message);
   } catch (error) {
     console.error(`[triggerOpenCurlModalMessage] Error:`, error);
   }

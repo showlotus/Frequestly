@@ -1,4 +1,5 @@
 import { PUBLIC_NAMESPACE } from "common/constants";
+import { isInjectableUrl, safeExecuteScript } from "common/runtime";
 import { TAB_SERVICE_DATA, tabService } from "./tabService";
 
 declare const window: {
@@ -9,18 +10,26 @@ class GlobalStateManager {
   // private variables: Record<string, any>;
 
   private cacheSharedStateOnPage(tabId: number) {
+    const tab = tabService.getTab(tabId);
+    if (tab?.url !== undefined && !isInjectableUrl(tab.url)) {
+      return;
+    }
+
     const sharedState = tabService.getData(tabId, TAB_SERVICE_DATA.SHARED_STATE, {});
 
-    chrome.scripting.executeScript({
-      target: { tabId, frameIds: [0] },
-      func: (sharedState, PUBLIC_NAMESPACE) => {
-        window[PUBLIC_NAMESPACE] = window[PUBLIC_NAMESPACE] || {};
-        window[PUBLIC_NAMESPACE].sharedState = sharedState;
+    safeExecuteScript(
+      {
+        target: { tabId, frameIds: [0] },
+        func: (sharedState, PUBLIC_NAMESPACE) => {
+          window[PUBLIC_NAMESPACE] = window[PUBLIC_NAMESPACE] || {};
+          window[PUBLIC_NAMESPACE].sharedState = sharedState;
+        },
+        args: [sharedState, PUBLIC_NAMESPACE],
+        injectImmediately: true,
+        world: "MAIN",
       },
-      args: [sharedState, PUBLIC_NAMESPACE],
-      injectImmediately: true,
-      world: "MAIN",
-    });
+      tab?.url
+    );
   }
 
   constructor() {

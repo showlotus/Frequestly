@@ -1,4 +1,5 @@
 import { CLIENT_MESSAGES, EXTENSION_MESSAGES } from "common/constants";
+import { isExtensionContextValid, safeSendRuntimeMessage } from "common/runtime";
 
 export const initPageScriptMessageListener = () => {
   window.addEventListener("message", function (event) {
@@ -6,18 +7,22 @@ export const initPageScriptMessageListener = () => {
       return;
     }
 
+    if (!isExtensionContextValid()) {
+      return;
+    }
+
     switch (event.data.action) {
       case "response_rule_applied":
       case "request_rule_applied":
         // tabId not populated from content script. Popuplate in service worker
-        chrome.runtime.sendMessage({
+        safeSendRuntimeMessage({
           action: EXTENSION_MESSAGES.RULE_EXECUTED,
           rule: event.data.rule,
           requestDetails: event.data.requestDetails,
         });
         break;
       case EXTENSION_MESSAGES.ON_BEFORE_AJAX_REQUEST:
-        chrome.runtime.sendMessage(event.data, () => {
+        safeSendRuntimeMessage(event.data).then(() => {
           window.postMessage(
             {
               source: "requestly:client",
@@ -28,7 +33,7 @@ export const initPageScriptMessageListener = () => {
         });
         break;
       case EXTENSION_MESSAGES.ON_ERROR_OCCURRED:
-        chrome.runtime.sendMessage(event.data, () => {
+        safeSendRuntimeMessage(event.data).then(() => {
           window.postMessage(
             {
               source: "requestly:client",
@@ -39,7 +44,7 @@ export const initPageScriptMessageListener = () => {
         });
         break;
       case EXTENSION_MESSAGES.CACHE_SHARED_STATE:
-        chrome.runtime.sendMessage(event.data);
+        safeSendRuntimeMessage(event.data);
         break;
     }
   });
