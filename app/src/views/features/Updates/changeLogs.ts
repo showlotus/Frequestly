@@ -9,6 +9,20 @@ const changeLogs: VersionedChangeLogs[] = [
     logs: [],
   },
   {
+    version: "26.12.15",
+    logs: [
+      "feat: release embedded-only extension as CRX3",
+      "fix(ci): avoid duplicate release asset filenames",
+      "fix(ci): raise node heap limit for embedded app build",
+      "ci: add tag-triggered extension release workflow",
+      "fix: guard extension runtime errors in embedded mode",
+      "docs: add history trimming plan",
+      "docs: trim fork-irrelevant docs and document offline build",
+      "feat: add embedded mode for browser extension with local configuration",
+      "chore(ci): pause fork-irrelevant workflows",
+    ],
+  },
+  {
     version: "25.9.24",
     logs: [
       "fix: extension rule application popup not closing",
