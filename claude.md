@@ -38,6 +38,15 @@ Browser extension implementation for Chrome, Firefox, Safari, Edge, and other br
 
 The extension shares the rule processor from `common/rule-processor`.
 
+## `offline/` - Offline Embedded Build
+Build scripts for running the full app inside the browser extension without a local server or hosted backend:
+- `offline/build-embedded.sh` - builds shared packages, the app in embedded mode, and the extension, then copies the app into the extension `dist`
+- `offline/prepare-extension-app.mjs` - injects the embedded bridge and cleans the extension HTML
+- `offline/build.sh` / `offline/start.sh` - optional localhost development mode
+- `offline/serve.mjs` - static fallback server for local development
+
+The embedded mode is controlled by `APP_IN_EXTENSION` in the extension config (`browser-extension/config/configs/env/embedded.json`) and `VITE_APP_IN_EXTENSION=true` in `app/.env.embedded`. See `offline/README.md` for the full workflow.
+
 ## `common/rule-processor/` - Core Rule Processing Engine
 The core rule execution engine that processes Requestly rules. This code is shared across:
 - Browser extension (rule execution in browser)
@@ -85,6 +94,8 @@ Requestly follows a modular architecture:
 
 # External Dependencies
 
-The code in this repo integrates with:
+The upstream project integrates with sibling repositories that are not present in this fork:
 - `../requestly-cloud/` - Firebase Cloud Functions backend (authentication, database, serverless functions)
 - `../requestly-desktop-app/` - Electron desktop app wrapper (loads `app/` UI and runs proxy for interception)
+
+The fork's primary target is the offline embedded extension build in `offline/`, which does not require those repositories or a hosted backend.

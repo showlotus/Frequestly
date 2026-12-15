@@ -1,14 +1,14 @@
 # Getting Started
 
-This repository contains most of the modules that make up Requestly.
+This repository contains the modules that make up Requestly:
 
-- UI application
-- Browser extension
-- Common code shared between this project and other projects like Desktop app and Web proxy.
+- UI application (`app/`)
+- Browser extension (`browser-extension/`)
+- Shared code (`shared/`) and rule processor (`common/rule-processor/`)
 
-### Install
+### Requirements
 
-Please make sure that Node version >= 18.18.0 is installed on your system.
+Please make sure that Node.js >= 18.18.0 and npm >= 8.0.0 are installed.
 
 #### Windows Users
 
@@ -18,23 +18,46 @@ If you're using Windows and encounter issues while cloning this repository (due 
 git config --system core.longpaths true
 ```
 
-Then proceed with the installation:
+## Offline Embedded Build (Recommended)
+
+Build the web app in embedded mode together with the browser extension (no local server required):
+
+```sh
+bash offline/build-embedded.sh
+```
+
+Then load `browser-extension/mv3/dist` in `chrome://extensions` with Developer mode enabled. Click **Open app** in the extension popup.
+
+See [offline/README.md](./offline/README.md) for the full build flow, usage, and known limitations.
+
+## Local Development Mode (Optional)
+
+### Install
 
 ```sh
 sh install.sh local
-```    
+```
 
 ### Build
 
 ```sh
-sh build.sh    
+sh build.sh
 ```
 
 ### Test
 
-```sh 
+```sh
 sh test.sh
 ```
+
+### Run the app from localhost
+
+```sh
+bash offline/build.sh
+bash offline/start.sh
+```
+
+Then open http://localhost:3000.
 
 ## Develop individual modules
 

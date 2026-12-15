@@ -5,6 +5,8 @@ This is a React app that contains the UI code for Requestly. The same codebase r
 
 The app adapts its behavior based on the environment using `window.RQ.MODE` and `window.RQ.DESKTOP`.
 
+The fork also supports an **embedded build** (`npm run build:embedded`, `app/.env.embedded` with `VITE_APP_IN_EXTENSION=true`) that runs inside the browser extension page with local storage and no hosted backend. See `../offline/README.md`.
+
 ---
 
 # Multi-Platform Support
@@ -180,20 +182,21 @@ Converts rules between different formats (Requestly format ↔ other tools like 
 
 # External Dependencies
 
-## Backend - Firebase
-**Location**: `../../requestly-cloud/`
+## Backend - Firebase (upstream, not in this fork)
+**Location**: `../../requestly-cloud/` in the upstream workspace
 
 - **Authentication** - Firebase Auth (Google, Email, SSO)
 - **Database** - Firestore (structured data), Realtime DB (live sync)
 - **Cloud Functions** - Serverless backend
 - **Storage** - File uploads
 
-## Desktop App
-**Location**: `../../requestly-desktop-app/`
+The fork's embedded extension build stores data locally and does not connect to this backend.
+
+## Desktop App (upstream, not in this fork)
+**Location**: `../../requestly-desktop-app/` in the upstream workspace
 
 When running in desktop app:
 - Communicates via IPC through `window.RQ.DESKTOP.SERVICES.IPC`
-- to understand more, read the claude.md at `../../requestly-desktop-app/`
 
 ---
 
