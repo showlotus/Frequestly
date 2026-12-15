@@ -1,0 +1,135 @@
+name: Release Browser Extension
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag $TAG does not map to a valid x.y.z version"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Version: $VERSION"
+
+      - name: Generate release changelog
+        shell: bash
+        run: |
+          set -euo pipefail
+          node offline/generate-release-changelog.mjs \
+            --tag "$TAG" \
+            --version "${{ steps.version.outputs.version }}" \
+            --notes release-notes.md
+
+      - name: Sync extension version
+        working-directory: browser-extension/mv3
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm version "${{ steps.version.outputs.version }}" --no-git-tag-version --allow-same-version
+
+      - name: Build embedded Chrome extension
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash offline/build-embedded.sh
+          (cd browser-extension/mv3 && node scripts/createZip.js)
+
+      - name: Build Chrome extension (prod)
+        working-directory: browser-extension/mv3
+        shell: bash
+        run: |
+          set -euo pipefail
+          BROWSER=chrome ENV=prod npm run config
+          BUILD_MODE=production npm run build
+          node scripts/createZip.js
+
+      - name: Build Edge extension (prod)
+        working-directory: browser-extension/mv3
+        shell: bash
+        run: |
+          set -euo pipefail
+          BROWSER=edge ENV=prod npm run config
+          BUILD_MODE=production npm run build
+          node scripts/createZip.js
+
+      - name: Verify release artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          ls browser-extension/mv3/builds/chrome/requestly_mv3_v${VERSION}_embedded_*.zip
+          ls browser-extension/mv3/builds/chrome/requestly_mv3_v${VERSION}_prod_*.zip
+          ls browser-extension/mv3/builds/edge/requestly_mv3_v${VERSION}_prod_*.zip
+
+      - name: Create GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          ASSETS=(
+            browser-extension/mv3/builds/chrome/requestly_mv3_v${VERSION}_prod_*.zip
+            browser-extension/mv3/builds/edge/requestly_mv3_v${VERSION}_prod_*.zip
+            browser-extension/mv3/builds/chrome/requestly_mv3_v${VERSION}_embedded_*.zip
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+            gh release edit "$TAG" --notes-file release-notes.md
+          else
+            gh release create "$TAG" "${ASSETS[@]}" --title "$TAG" --notes-file release-notes.md
+          fi
+
+      - name: Commit changelog and version updates
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/views/features/Updates/changeLogs.ts \
+            browser-extension/mv3/package.json \
+            browser-extension/mv3/package-lock.json
+          if git diff --cached --quiet; then
+            echo "No changelog or version changes to commit"
+            exit 0
+          fi
+          git commit -m "docs(changelog): update for ${TAG}"
+          DEFAULT_BRANCH="${{ github.event.repository.default_branch }}"
+          git fetch origin "$DEFAULT_BRANCH"
+          if ! git rebase "origin/$DEFAULT_BRANCH"; then
+            echo "::warning::Could not rebase onto origin/$DEFAULT_BRANCH; skipping changelog push"
+            git rebase --abort || true
+            exit 0
+          fi
+          if ! git push origin "HEAD:$DEFAULT_BRANCH"; then
+            echo "::warning::Could not push changelog update to $DEFAULT_BRANCH"
+            exit 0
+          fi
