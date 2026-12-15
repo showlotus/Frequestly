@@ -81,14 +81,29 @@ jobs:
           BUILD_MODE=production npm run build
           node scripts/createZip.js
 
-      - name: Verify release artifacts
+      - name: Prepare release assets
         shell: bash
         run: |
           set -euo pipefail
           VERSION="${{ steps.version.outputs.version }}"
-          ls browser-extension/mv3/builds/chrome/requestly_mv3_v${VERSION}_embedded_*.zip
-          ls browser-extension/mv3/builds/chrome/requestly_mv3_v${VERSION}_prod_*.zip
-          ls browser-extension/mv3/builds/edge/requestly_mv3_v${VERSION}_prod_*.zip
+          rm -rf release-assets
+          mkdir -p release-assets
+          shopt -s nullglob
+          FOUND=0
+          for browser in chrome edge; do
+            for file in browser-extension/mv3/builds/${browser}/requestly_mv3_v${VERSION}_*.zip; do
+              base="$(basename "$file")"
+              name="${base/requestly_mv3_/requestly_${browser}_}"
+              cp "$file" "release-assets/$name"
+              FOUND=$((FOUND + 1))
+            done
+          done
+          if [ "$FOUND" -ne 3 ]; then
+            echo "::error::Expected 3 release assets, found $FOUND"
+            ls -la release-assets || true
+            exit 1
+          fi
+          ls -la release-assets
 
       - name: Create GitHub Release
         shell: bash
@@ -96,12 +111,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          VERSION="${{ steps.version.outputs.version }}"
-          ASSETS=(
-            browser-extension/mv3/builds/chrome/requestly_mv3_v${VERSION}_prod_*.zip
-            browser-extension/mv3/builds/edge/requestly_mv3_v${VERSION}_prod_*.zip
-            browser-extension/mv3/builds/chrome/requestly_mv3_v${VERSION}_embedded_*.zip
-          )
+          shopt -s nullglob
+          ASSETS=(release-assets/*.zip)
+          if [ "${#ASSETS[@]}" -eq 0 ]; then
+            echo "::error::No release assets found"
+            exit 1
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${ASSETS[@]}" --clobber
             gh release edit "$TAG" --notes-file release-notes.md
