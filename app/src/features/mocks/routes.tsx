@@ -2,7 +2,6 @@ import { Navigate, RouteObject } from "react-router-dom";
 import PATHS from "config/constants/sub/paths";
 import { joinPaths } from "utils/PathUtils";
 import FileMockEditorCreateView from "views/features/mocksV2/FileMockEditorCreateView";
-import ProtectedRoute from "components/authentication/ProtectedRoute";
 import { MockType } from "components/features/mocksV2/types";
 import MockEditorIndex from "components/features/mocksV2/MockEditorIndex";
 import MocksFeatureContainer from "./container";
@@ -42,7 +41,7 @@ export const mockServerRoutes: RouteObject[] = [
       },
       {
         path: PATHS.MOCK_SERVER_V2.CREATE.RELATIVE,
-        element: <ProtectedRoute component={MockEditorIndex} isNew={true} mockType={MockType.API} />,
+        element: <MockEditorIndex isNew={true} mockType={MockType.API} />,
         handle: {
           breadcrumb: {
             label: "JSON file",
@@ -52,7 +51,7 @@ export const mockServerRoutes: RouteObject[] = [
       },
       {
         path: PATHS.MOCK_SERVER_V2.EDIT.RELATIVE,
-        element: <ProtectedRoute component={MockEditorIndex} mockType={MockType.API} />,
+        element: <MockEditorIndex mockType={MockType.API} />,
         handle: {
           breadcrumb: {
             label: "JSON file",
@@ -73,7 +72,7 @@ export const mockServerRoutes: RouteObject[] = [
       },
       {
         path: PATHS.FILE_SERVER_V2.CREATE.RELATIVE,
-        element: <ProtectedRoute component={FileMockEditorCreateView} />,
+        element: <FileMockEditorCreateView />,
         handle: {
           breadcrumb: {
             label: "JS/CSS file",
@@ -83,7 +82,7 @@ export const mockServerRoutes: RouteObject[] = [
       },
       {
         path: PATHS.FILE_SERVER_V2.EDIT.RELATIVE,
-        element: <ProtectedRoute component={MockEditorIndex} mockType={MockType.FILE} />,
+        element: <MockEditorIndex mockType={MockType.FILE} />,
         handle: {
           breadcrumb: {
             label: "JS/CSS file",

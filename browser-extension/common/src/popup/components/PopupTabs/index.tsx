@@ -10,7 +10,7 @@ import { PushpinOutlined, CheckCircleOutlined, ClockCircleOutlined } from "@ant-
 import { icons } from "../../ruleTypeIcons";
 import { Rule, RuleType } from "../../../types";
 import { EVENT, sendEvent } from "../../events";
-import config from "../../../config";
+import { getAppURL } from "../../../appUrl";
 import "./popupTabs.css";
 import { EXTENSION_MESSAGES } from "../../../constants";
 
@@ -86,7 +86,7 @@ const PopupTabs: React.FC<{
     }
 
     setIsRuleDropdownOpen(false);
-    window.open(url, "_blank");
+    chrome.tabs.create({ url });
   };
 
   const ruleDropdownItemsMap = useMemo(
@@ -101,7 +101,7 @@ const PopupTabs: React.FC<{
         ),
         clickHandler: () =>
           handleRulesDropdownItemClick(
-            `${config.WEB_URL}/rules/editor/create/Response?source=popup`,
+            getAppURL("/rules/editor/create/Response?source=popup"),
             RuleType.RESPONSE
           ),
       },
@@ -114,7 +114,7 @@ const PopupTabs: React.FC<{
           </>
         ),
         clickHandler: () =>
-          handleRulesDropdownItemClick(`${config.WEB_URL}/rules/editor/create/Headers?source=popup`, RuleType.HEADERS),
+          handleRulesDropdownItemClick(getAppURL("/rules/editor/create/Headers?source=popup"), RuleType.HEADERS),
       },
       {
         key: "redirect_request",
@@ -126,7 +126,7 @@ const PopupTabs: React.FC<{
         ),
         clickHandler: () =>
           handleRulesDropdownItemClick(
-            `${config.WEB_URL}/rules/editor/create/Redirect?source=popup`,
+            getAppURL("/rules/editor/create/Redirect?source=popup"),
             RuleType.REDIRECT
           ),
       },
@@ -139,7 +139,7 @@ const PopupTabs: React.FC<{
           </>
         ),
         clickHandler: () =>
-          handleRulesDropdownItemClick(`${config.WEB_URL}/rules/editor/create/Replace?source=popup`, RuleType.REPLACE),
+          handleRulesDropdownItemClick(getAppURL("/rules/editor/create/Replace?source=popup"), RuleType.REPLACE),
       },
       { key: "divider" },
       {
@@ -152,7 +152,7 @@ const PopupTabs: React.FC<{
         ),
         clickHandler: () => {
           sendEvent(EVENT.EXTENSION_VIEW_ALL_MODIFICATIONS_CLICKED);
-          handleRulesDropdownItemClick(`${config.WEB_URL}/rules/create?source=popup`);
+          handleRulesDropdownItemClick(getAppURL("/rules/create?source=popup"));
         },
       },
     ],

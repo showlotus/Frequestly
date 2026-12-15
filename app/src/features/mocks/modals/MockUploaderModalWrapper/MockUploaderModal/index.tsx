@@ -14,6 +14,7 @@ import { toast } from "utils/Toast";
 import { MockType, RQMockSchema } from "components/features/mocksV2/types";
 import { createMockFromUploadedFile, generateFinalUrl } from "components/features/mocksV2/utils";
 import { getActiveWorkspaceId } from "store/slices/workspaces/selectors";
+import { getMocksOwnerUid } from "features/mocks/utils/owner";
 
 const { Dragger } = Upload;
 
@@ -31,7 +32,7 @@ export const MockUploaderModal: React.FC<Props> = ({
   selectMockOnUpload,
 }) => {
   const user = useSelector(getUserAuthDetails);
-  const uid = user?.details?.profile?.uid;
+  const uid = getMocksOwnerUid(user);
   const activeWorkspaceId = useSelector(getActiveWorkspaceId);
 
   const navigate = useNavigate();
@@ -53,7 +54,7 @@ export const MockUploaderModal: React.FC<Props> = ({
             selectMockOnUpload(
               generateFinalUrl({
                 endpoint: mock.endpoint,
-                uid: user?.details?.profile?.uid,
+                uid,
                 username: null,
                 teamId: activeWorkspaceId,
               })

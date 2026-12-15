@@ -1,6 +1,7 @@
 import firebaseApp from "../../firebase";
 import { getFirestore, Timestamp, updateDoc, addDoc, collection } from "firebase/firestore";
-import { getOwnerId } from "backend/utils";
+import { getOwnerId, LOGGED_OUT_STATE_UID } from "backend/utils";
+import { createLocalCollection } from "./localStore";
 import Logger from "lib/logger";
 import { MockRecordType, RQMockCollection } from "components/features/mocksV2/types";
 
@@ -11,8 +12,8 @@ export const createCollection = async (
   mockCollectionData: MockCollectionData,
   teamId?: string
 ): Promise<RQMockCollection | null> => {
-  if (!uid) {
-    return null;
+  if (!uid || uid === LOGGED_OUT_STATE_UID) {
+    return createLocalCollection(mockCollectionData);
   }
 
   const mockCollection = await createCollectionInFirebase(uid, mockCollectionData, teamId);

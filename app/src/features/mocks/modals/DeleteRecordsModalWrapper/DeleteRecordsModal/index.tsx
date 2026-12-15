@@ -13,6 +13,7 @@ import { useSelector } from "react-redux";
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
 import "./deleteRecordsModal.scss";
 import { getActiveWorkspaceId } from "store/slices/workspaces/selectors";
+import { getMocksOwnerUid } from "features/mocks/utils/owner";
 
 interface Props {
   visible: boolean;
@@ -23,7 +24,7 @@ interface Props {
 
 export const DeleteRecordsModal: React.FC<Props> = ({ visible, records, toggleModalVisibility, onSuccess }) => {
   const user = useSelector(getUserAuthDetails);
-  const uid = user?.details?.profile?.uid;
+  const uid = getMocksOwnerUid(user);
   const activeWorkspaceId = useSelector(getActiveWorkspaceId);
 
   const [isDeleting, setIsDeleting] = useState(false);

@@ -8,6 +8,7 @@ import { generateFinalUrlParts } from "components/features/mocksV2/utils";
 import CopyButton from "components/misc/CopyButton";
 import { LoadingOutlined } from "@ant-design/icons";
 import { getActiveWorkspaceId } from "store/slices/workspaces/selectors";
+import { getMocksOwnerUid } from "features/mocks/utils/owner";
 
 interface EndpointProps {
   isNew: boolean;
@@ -38,7 +39,7 @@ const MockEditorEndpoint = forwardRef(
   ) => {
     const user = useSelector(getUserAuthDetails);
     const username = user?.details?.username;
-    const uid = user?.details?.profile?.uid;
+    const uid = getMocksOwnerUid(user);
     const activeWorkspaceId = useSelector(getActiveWorkspaceId);
 
     const { url } = generateFinalUrlParts({
@@ -78,6 +79,9 @@ const MockEditorEndpoint = forwardRef(
           </Col>
         </Row>
         <span className="field-error-prompt">{errors.endpoint ? errors.endpoint : null}</span>
+        <span className="endpoint-hint">
+          Local mock: works for direct fetch/XHR requests only. Redirect rules to this URL are not served.
+        </span>
       </Col>
     );
   }

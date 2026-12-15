@@ -1,3 +1,9 @@
+import { z } from "zod";
+
+if (window.location.protocol === "chrome-extension:") {
+  z.config({ jitless: true });
+}
+
 window.globalUnhandledRejectionHandlers = new Set();
 
 /**

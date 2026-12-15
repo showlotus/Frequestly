@@ -2,35 +2,26 @@
 // On changes, this should call onSave() which is passed as props to this component.
 // onSave should actually do all the interaction with the database.
 
-import { AutoComplete, Col, InputNumber, Row, Select } from "antd";
+import { AutoComplete, Col, Row, Select } from "antd";
 import { RQEditorTitle } from "../../../../../lib/design-system/components/RQEditorTitle";
 import { MockEditorHeader } from "./Header";
-import { Tabs } from "antd";
 import APP_CONSTANTS from "config/constants";
-import React, { ReactNode, useState, useMemo, useCallback, useEffect, useRef } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { getUserAuthDetails } from "store/slices/global/user/selectors";
+import React, { ReactNode, useState, useCallback, useEffect, useRef } from "react";
+import { useDispatch } from "react-redux";
 import { toast } from "utils/Toast";
 import { FileType, MockType, RQMockCollection } from "../../types";
-import type { TabsProps } from "antd";
-import { generateFinalUrl } from "../../utils";
 import { requestMethodDropdownOptions } from "../constants";
 import { MockEditorDataSchema, RequestMethod, ValidationErrors } from "../types";
 import { cleanupEndpoint, getEditorLanguage, validateEndpoint, validateHeaders, validateStatusCode } from "../utils";
 import "./index.css";
-import { trackMockEditorOpened, trackTestMockClicked } from "modules/analytics/events/features/mocksV2";
-import { APIClientModal, APIClientRequest } from "features/apiClient/components/common/APIClient";
+import { trackMockEditorOpened } from "modules/analytics/events/features/mocksV2";
 import MockEditorEndpoint from "./Endpoint";
-import { trackRQDesktopLastActivity, trackRQLastActivity } from "utils/AnalyticsUtils";
-import { MOCKSV2 } from "modules/analytics/events/features/constants";
-import { EditorLanguage } from "componentsV2/CodeEditor";
 import { BottomSheetLayout, BottomSheetProvider } from "componentsV2/BottomSheet";
 import MockLogs from "./BottomSheet/MockLogs";
 import { BottomSheetFeatureContext, SheetLayout } from "componentsV2/BottomSheet/types";
 import { useFeatureValue } from "@growthbook/growthbook-react";
 import { ExportMocksModalWrapper } from "features/mocks/modals";
 import { globalActions } from "store/slices/global/slice";
-import { getActiveWorkspaceId } from "store/slices/workspaces/selectors";
 import Editor from "componentsV2/CodeEditor";
 
 interface Props {
@@ -59,10 +50,6 @@ const MockEditor: React.FC<Props> = ({
   mockType,
 }) => {
   const dispatch = useDispatch();
-  const user = useSelector(getUserAuthDetails);
-  const username = user?.details?.username;
-
-  const activeWorkspaceId = useSelector(getActiveWorkspaceId);
 
   const areLogsVisible = useFeatureValue("mock_logs", false);
 
@@ -71,13 +58,11 @@ const MockEditor: React.FC<Props> = ({
   const [name, setName] = useState<string>(mockData.name);
   const [desc, setDesc] = useState<string>(mockData.desc);
   const [method, setMethod] = useState<RequestMethod>(mockData.method);
-  const [latency, setLatency] = useState<number>(mockData.latency);
   const [statusCode, setStatusCode] = useState<number>(mockData.statusCode);
   const [contentType, setContentType] = useState<string>(mockData.contentType);
   const [endpoint, setEndpoint] = useState<string>(mockData.endpoint);
-  const [headersString, setHeadersString] = useState<string>(JSON.stringify(mockData.headers));
+  const [headersString] = useState<string>(JSON.stringify(mockData.headers));
   const [body, setBody] = useState<string>(mockData.body);
-  const [password, setPassword] = useState<string>(mockData.password ?? "");
 
   const [fileType] = useState<FileType>(mockData?.fileType || null);
   const [errors, setErrors] = useState<ValidationErrors>({
@@ -87,29 +72,7 @@ const MockEditor: React.FC<Props> = ({
     headers: null,
   });
 
-  const [isTestModalOpen, setIsTestModalOpen] = useState(false);
-
   const collectionPath = mockCollectionData?.path ?? "";
-
-  const finalUrl = useMemo(
-    () =>
-      generateFinalUrl({
-        endpoint,
-        uid: user?.details?.profile?.uid,
-        username,
-        teamId: activeWorkspaceId,
-        password,
-        collectionPath,
-      }),
-    [endpoint, activeWorkspaceId, user?.details?.profile?.uid, username, password, collectionPath]
-  );
-
-  const apiRequest = useMemo<APIClientRequest>(() => {
-    return {
-      url: finalUrl,
-      method,
-    };
-  }, [finalUrl, method]);
 
   //editor fields ref
   const endpointRef = useRef(null);
@@ -118,13 +81,6 @@ const MockEditor: React.FC<Props> = ({
   useEffect(() => {
     trackMockEditorOpened(mockType);
   }, [mockType]);
-
-  const handleMockLatencyChange = (value: number) => {
-    if (Number.isInteger(value)) {
-      return setLatency(value);
-    }
-    setLatency(0);
-  };
 
   const createMockEditorData = useCallback(() => {
     let headersDict: { [key: string]: string } = {};
@@ -148,14 +104,13 @@ const MockEditor: React.FC<Props> = ({
       name: name,
       desc: desc,
       method: method as RequestMethod,
-      latency: latency,
+      latency: 0,
       endpoint: cleanedEndpoint,
       statusCode: statusCode,
       contentType: contentType,
       headers: headersDict,
       body: body || "{}",
       responseId: mockData.responseId,
-      password: password,
     };
 
     return tempMockData;
@@ -166,14 +121,12 @@ const MockEditor: React.FC<Props> = ({
     name,
     desc,
     method,
-    latency,
     endpoint,
     statusCode,
     contentType,
     headersString,
     body,
     mockData.responseId,
-    password,
   ]);
 
   const validateMockEditorData = useCallback(
@@ -236,13 +189,6 @@ const MockEditor: React.FC<Props> = ({
     }
   }, [onSave, errors, createMockEditorData, validateMockEditorData, id, dispatch]);
 
-  const handleTest = useCallback(() => {
-    setIsTestModalOpen(true);
-    trackTestMockClicked();
-    trackRQLastActivity(MOCKSV2.TEST_MOCK_CLICKED);
-    trackRQDesktopLastActivity(MOCKSV2.TEST_MOCK_CLICKED);
-  }, []);
-
   const onNameChange = (name: string) => {
     setName(name);
   };
@@ -264,29 +210,6 @@ const MockEditor: React.FC<Props> = ({
           onChange={(e) => setMethod(e)}
           value={method}
           placeholder="Method"
-        />
-      </Col>
-    );
-  };
-
-  const renderLatency = () => {
-    return (
-      <Col span={6} className="meta-data-option">
-        <label className="meta-data-option-label" htmlFor="latency">
-          Latency
-        </label>
-        <InputNumber
-          disabled={isEditorReadOnly}
-          id="latency"
-          size="large"
-          type="text"
-          max={5000}
-          min={0}
-          placeholder="Latency"
-          value={latency}
-          name="latency"
-          onChange={handleMockLatencyChange}
-          addonAfter="ms"
         />
       </Col>
     );
@@ -349,7 +272,7 @@ const MockEditor: React.FC<Props> = ({
         setEndpoint={setEndpoint}
         mockType={mockType}
         ref={endpointRef}
-        password={password}
+        password=""
         isMockCollectionLoading={isMockCollectionLoading}
       />
     );
@@ -365,34 +288,11 @@ const MockEditor: React.FC<Props> = ({
           {renderMethod()}
           {renderStatusCode()}
           {renderContentType()}
-          {renderLatency()}
           {renderEndpoint()}
         </Row>
       </>
     );
   };
-
-  const renderHeadersRow = useCallback((): ReactNode => {
-    if (type === MockType.FILE) {
-      return null;
-    }
-    return (
-      <Row className="editor-row">
-        <Col span={24}>
-          <Editor
-            scriptId={`headers-${id}`} // used to show error toasts created because header invalidation
-            isResizable
-            height={220}
-            value={headersString}
-            handleChange={setHeadersString}
-            language={EditorLanguage.JSON}
-            analyticEventProperties={{ source: "mocks", mock_type: type }}
-            isReadOnly={isEditorReadOnly}
-          />
-        </Col>
-      </Row>
-    );
-  }, [headersString, type, id, isEditorReadOnly]);
 
   const renderBodyRow = useCallback((): ReactNode => {
     return (
@@ -417,33 +317,7 @@ const MockEditor: React.FC<Props> = ({
     );
   }, [body, fileType, isEditorReadOnly, mockType]);
 
-  const editors: TabsProps["items"] = useMemo(
-    () => [
-      {
-        key: "1",
-        label: `Response body`,
-        children: renderBodyRow(),
-      },
-      {
-        key: "2",
-        label: `Response headers (optional)`,
-        children: renderHeadersRow(),
-      },
-    ],
-    [renderBodyRow, renderHeadersRow]
-  );
-
-  const renderMockCodeEditor = () => {
-    if (mockType === MockType.API) {
-      return (
-        <>
-          <Tabs defaultActiveKey="1" items={editors} />
-        </>
-      );
-    } else {
-      return <>{renderBodyRow()}</>;
-    }
-  };
+  const renderMockCodeEditor = () => <>{renderBodyRow()}</>;
 
   return (
     <>
@@ -458,9 +332,6 @@ const MockEditor: React.FC<Props> = ({
               savingInProgress={savingInProgress}
               handleClose={onClose}
               handleSave={handleOnSave}
-              handleTest={handleTest}
-              setPassword={setPassword}
-              password={password}
               isEditorReadOnly={isEditorReadOnly}
             />
             <BottomSheetLayout
@@ -491,14 +362,6 @@ const MockEditor: React.FC<Props> = ({
                 </div>
               </div>
             </BottomSheetLayout>
-            {!isNew ? (
-              <APIClientModal
-                request={apiRequest}
-                modalTitle="Test mock endpoint"
-                isModalOpen={isTestModalOpen}
-                onModalClose={() => setIsTestModalOpen(false)}
-              />
-            ) : null}
           </BottomSheetProvider>
         </div>
       ) : (
@@ -509,9 +372,6 @@ const MockEditor: React.FC<Props> = ({
             savingInProgress={savingInProgress}
             handleClose={onClose}
             handleSave={handleOnSave}
-            handleTest={handleTest}
-            setPassword={setPassword}
-            password={password}
             isEditorReadOnly={isEditorReadOnly}
           />
           <Col className="mock-editor-title-container">
@@ -536,14 +396,6 @@ const MockEditor: React.FC<Props> = ({
               </Row>
             </div>
           </div>
-          {!isNew ? (
-            <APIClientModal
-              request={apiRequest}
-              modalTitle="Test mock endpoint"
-              isModalOpen={isTestModalOpen}
-              onModalClose={() => setIsTestModalOpen(false)}
-            />
-          ) : null}
         </div>
       )}
     </>

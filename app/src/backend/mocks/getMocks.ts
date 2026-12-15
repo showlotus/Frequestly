@@ -1,12 +1,13 @@
 import firebaseApp from "../../firebase";
 import { collection, getDocs, getFirestore, query, where } from "firebase/firestore";
 import { MockType, RQMockMetadataSchema } from "components/features/mocksV2/types";
-import { getOwnerId } from "backend/utils";
+import { getOwnerId, LOGGED_OUT_STATE_UID } from "backend/utils";
+import { getLocalMocks } from "./localStore";
 import * as Sentry from "@sentry/react";
 
 export const getMocks = async (uid: string, type: MockType, teamId?: string): Promise<RQMockMetadataSchema[]> => {
-  if (!uid) {
-    return [];
+  if (!uid || uid === LOGGED_OUT_STATE_UID) {
+    return getLocalMocks(type);
   }
 
   const ownerId = getOwnerId(uid, teamId);

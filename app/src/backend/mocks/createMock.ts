@@ -1,12 +1,13 @@
 import firebaseApp from "../../firebase";
 import { getFirestore, Timestamp, updateDoc, addDoc, collection } from "firebase/firestore";
 import { MockRecordType, RQMockSchema } from "components/features/mocksV2/types";
-import { getOwnerId } from "backend/utils";
+import { getOwnerId, LOGGED_OUT_STATE_UID } from "backend/utils";
 import { updateUserMockSelectorsMap, uploadResponseBodyFiles } from "./common";
 import { BODY_IN_BUCKET_ENABLED } from "./constants";
 import { createMockDataPath, createResponseBodyFilepath } from "./utils";
 import { updateMockFromFirebase } from "./updateMock";
 import Logger from "lib/logger";
+import { createLocalMock } from "./localStore";
 
 export const createMock = async (
   uid: string,
@@ -15,8 +16,8 @@ export const createMock = async (
   collectionId?: string,
   collectionPath?: string
 ): Promise<string | null> => {
-  if (!uid) {
-    return null;
+  if (!uid || uid === LOGGED_OUT_STATE_UID) {
+    return createLocalMock(mockData, collectionId, collectionPath);
   }
   const ownerId = getOwnerId(uid, teamId);
 

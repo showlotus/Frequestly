@@ -14,6 +14,7 @@ import { migrateAllRulesToMV3 } from "modules/extension/utils";
 import { sendIndividualRuleTypesCountAttributes } from "../utils";
 import { getActiveWorkspaceId } from "store/slices/workspaces/selectors";
 import clientRuleStorageService from "services/clientStorageService/features/rule";
+import { isMockRule } from "features/mocks/localMockRules";
 
 const TRACKING = APP_CONSTANTS.GA_EVENTS;
 
@@ -50,6 +51,7 @@ const useFetchAndUpdateRules = ({ setIsLoading }: Props) => {
         let rules = data[1] as Rule[];
 
         rules = migrateAllRulesToMV3(rules, activeWorkspaceId);
+        rules = rules.filter((rule) => !isMockRule(rule));
 
         Logger.log("DBG: fetched data", JSON.stringify({ rules, groups }));
 

@@ -1,14 +1,10 @@
 import React, { useMemo } from "react";
 import { ArrowRightOutlined } from "@ant-design/icons";
 import { Button, Card, Col, Row, Typography } from "antd";
-import { AuthConfirmationPopover } from "components/hoc/auth/AuthConfirmationPopover";
-import { useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
-import { getUserAuthDetails } from "store/slices/global/user/selectors";
 import { redirectToFileMockEditorCreateMock, redirectToMocksList } from "utils/RedirectionUtils";
 import { IoLogoCss3 } from "@react-icons/all-files/io5/IoLogoCss3";
 import { IoLogoJavascript } from "@react-icons/all-files/io5/IoLogoJavascript";
-import { SOURCE } from "modules/analytics/events/common/constants";
 import { FileType } from "components/features/mocksV2/types";
 
 const FILE_TYPES_CONFIG = {
@@ -33,7 +29,6 @@ const NewFileTypeSelector: React.FC<{ handleTypeSelection?: (type: string) => vo
   handleTypeSelection,
 }) => {
   const navigate = useNavigate();
-  const user = useSelector(getUserAuthDetails);
 
   const fileTypeCard = useMemo(() => {
     return Object.entries(FILE_TYPES_CONFIG).map(([type, data]) => (
@@ -43,35 +38,25 @@ const NewFileTypeSelector: React.FC<{ handleTypeSelection?: (type: string) => vo
           size="small"
           className="new-file-modal-card"
           actions={[
-            <AuthConfirmationPopover
-              title={`You need to sign up to create a ${data.TYPE} file`}
-              callback={() =>
+            <Button
+              key={type}
+              onClick={() =>
                 handleTypeSelection
                   ? handleTypeSelection(type)
                   : redirectToFileMockEditorCreateMock(navigate, type, collectionId)
               }
-              source={SOURCE.CREATE_FILE_MOCK}
+              className="create-file-btn"
+              type="primary"
             >
-              <Button
-                onClick={() =>
-                  user?.details?.isLoggedIn &&
-                  (handleTypeSelection
-                    ? handleTypeSelection(type)
-                    : redirectToFileMockEditorCreateMock(navigate, type, collectionId))
-                }
-                className="create-file-btn"
-                type="primary"
-              >
-                Create new {`${data.TYPE}`} file <ArrowRightOutlined />
-              </Button>
-            </AuthConfirmationPopover>,
+              Create new {`${data.TYPE}`} file <ArrowRightOutlined />
+            </Button>,
           ]}
         >
           <Card.Meta className="file-card-meta" avatar={<>{React.createElement(data.ICON)}</>} title={data.NAME} />
         </Card>
       </Col>
     ));
-  }, [handleTypeSelection, navigate, user?.details?.isLoggedIn]);
+  }, [handleTypeSelection, navigate, collectionId]);
 
   return (
     <>

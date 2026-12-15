@@ -10,6 +10,7 @@ import { createCollection } from "backend/mocks/createCollection";
 import { trackMockCollectionCreated } from "modules/analytics/events/features/mocksV2";
 import "./updateMocksCollectionModal.scss";
 import { getActiveWorkspace, getActiveWorkspaceId } from "store/slices/workspaces/selectors";
+import { getMocksOwnerUid } from "features/mocks/utils/owner";
 
 interface Props {
   visible: boolean;
@@ -31,7 +32,7 @@ export const UpdateMocksCollectionModal: React.FC<Props> = ({
   mockType,
 }) => {
   const user = useSelector(getUserAuthDetails);
-  const uid = user?.details?.profile?.uid;
+  const uid = getMocksOwnerUid(user);
   const activeWorkspaceId = useSelector(getActiveWorkspaceId);
   const activeWorkspace = useSelector(getActiveWorkspace);
 

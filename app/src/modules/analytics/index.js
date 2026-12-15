@@ -5,6 +5,7 @@ import posthogIntegration from "./integrations/posthog";
 import localIntegration from "./integrations/local";
 import { isEnvAutomation } from "utils/EnvUtils";
 import { WorkspaceType } from "features/workspaces/types";
+import { isOssEdition } from "utils/edition";
 
 // These are mostly not user-triggered
 const BLACKLISTED_EVENTS = [
@@ -31,6 +32,7 @@ const getWorkspaceType = () => {
 };
 
 export const trackEvent = (name, params, config) => {
+  if (isOssEdition) return;
   if (BLACKLISTED_EVENTS.includes(name)) return;
   if (localStorage.getItem("dataCollectionStatus") && localStorage.getItem("dataCollectionStatus") === "disabled")
     return;
@@ -53,6 +55,10 @@ export const trackEvent = (name, params, config) => {
 
 export const trackAttr = (name, value) => {
   if (!name) return;
+  if (isOssEdition) {
+    localIntegration.trackAttr(name, value);
+    return;
+  }
   if (localStorage.getItem("dataCollectionStatus") && localStorage.getItem("dataCollectionStatus") === "disabled")
     return;
 
@@ -64,6 +70,12 @@ export const trackAttr = (name, value) => {
 };
 
 export const initIntegrations = (user, dispatch) => {
+  if (isOssEdition) {
+    if (window.top === window.self) {
+      localIntegration.init(null, dispatch);
+    }
+    return;
+  }
   if (localStorage.getItem("dataCollectionStatus") && localStorage.getItem("dataCollectionStatus") === "disabled")
     return;
 

@@ -1,8 +1,6 @@
 import React, { useMemo } from "react";
-import { useSelector } from "react-redux";
 import { CloudUploadOutlined, PlusOutlined } from "@ant-design/icons";
 import { Badge, ButtonProps } from "antd";
-import { AuthConfirmationPopover } from "components/hoc/auth/AuthConfirmationPopover";
 import { ContentListHeader, ContentListHeaderProps } from "componentsV2/ContentList";
 import {
   MockType,
@@ -12,7 +10,6 @@ import {
 } from "components/features/mocksV2/types";
 import { RQButton } from "lib/design-system/components";
 import { SOURCE } from "modules/analytics/events/common/constants";
-import { getUserAuthDetails } from "store/slices/global/user/selectors";
 import { MdOutlineCreateNewFolder } from "@react-icons/all-files/md/MdOutlineCreateNewFolder";
 import { MdOutlineStarOutline } from "@react-icons/all-files/md/MdOutlineStarOutline";
 import { LuImport } from "@react-icons/all-files/lu/LuImport";
@@ -46,7 +43,6 @@ export const MocksListContentHeader: React.FC<Props> = ({
   setSearchValue = () => {},
   handleCreateNewMockFromPickerModal = () => {},
 }) => {
-  const user = useSelector(getUserAuthDetails);
   const { pathname } = useLocation();
   const { validatePermission } = useRBAC();
   const { isValidPermission } = validatePermission("mock_api", "create");
@@ -60,99 +56,44 @@ export const MocksListContentHeader: React.FC<Props> = ({
       type: "text" as ButtonProps["type"],
       icon: <CloudUploadOutlined />,
       buttonText: `Upload ${mockType === MockType.FILE ? "File" : "JSON"}`,
-      onClickHandler: () => user?.details?.isLoggedIn && uploadMockAction(mockType),
-      isAuthRequired: true,
-      authPopover: {
-        title: "You need to sign up to upload mocks",
-        callback: () => uploadMockAction(mockType),
-        source: mockType === MockType.API ? SOURCE.CREATE_API_MOCK : SOURCE.CREATE_FILE_MOCK,
-      },
+      onClickHandler: () => uploadMockAction(mockType),
     },
     {
       hide: isRuleEditor,
       type: "default" as ButtonProps["type"],
       icon: <LuImport className="anticon" />,
       buttonText: "Import",
-      onClickHandler: () => {
-        if (user?.details?.isLoggedIn) {
-          importMocksAction(mockType, SOURCE.MOCKS_LIST);
-        }
-      },
-      isAuthRequired: true,
-      authPopover: {
-        title: "You need to sign up to import mocks!",
-        callback: () => importMocksAction(mockType, SOURCE.MOCKS_LIST),
-        source: mockType === MockType.API ? SOURCE.CREATE_API_MOCK : SOURCE.CREATE_FILE_MOCK,
-      },
+      onClickHandler: () => importMocksAction(mockType, SOURCE.MOCKS_LIST),
     },
     {
       hide: isRuleEditor,
       type: "default" as ButtonProps["type"],
       icon: <MdOutlineCreateNewFolder className="anticon" />,
       buttonText: "New Collection",
-      onClickHandler: () => user?.details?.isLoggedIn && createNewCollectionAction(mockType),
-      isAuthRequired: true,
-      authPopover: {
-        title: "You need to sign up to create a collection!",
-        callback: () => createNewCollectionAction(mockType),
-        source: mockType === MockType.API ? SOURCE.CREATE_API_MOCK : SOURCE.CREATE_FILE_MOCK,
-      },
+      onClickHandler: () => createNewCollectionAction(mockType),
     },
     {
       type: "primary" as ButtonProps["type"],
       icon: <PlusOutlined />,
       buttonText: mockType ? (mockType === MockType.API ? "New Mock" : "New File") : "New Mock",
       onClickHandler: () => {
-        if (user?.loggedIn || mockType === MockType.FILE) {
-          if (source === MockListSource.PICKER_MODAL) {
-            handleCreateNewMockFromPickerModal();
-          } else {
-            createNewMockAction?.(mockType, source);
-          }
+        if (source === MockListSource.PICKER_MODAL) {
+          handleCreateNewMockFromPickerModal();
+        } else {
+          createNewMockAction?.(mockType, source);
         }
-      },
-      isAuthRequired: true,
-      authPopover: {
-        title: "You need to sign up to create API mocks",
-        disabled: mockType === MockType.FILE,
-        callback: () => {
-          if (source === MockListSource.PICKER_MODAL) {
-            handleCreateNewMockFromPickerModal();
-          } else {
-            createNewMockAction?.(mockType, source);
-          }
-        },
-        source: mockType === MockType.API ? SOURCE.CREATE_API_MOCK : SOURCE.CREATE_FILE_MOCK,
       },
     },
   ];
 
   const contentHeaderActions = actionbuttonsData
     .filter(({ hide = false }) => !hide)
-    .map(({ type, icon, buttonText, onClickHandler, isAuthRequired, authPopover }) => {
-      return !isAuthRequired ? (
-        // @ts-ignore
-        <RQButton type={type} onClick={onClickHandler} icon={icon}>
-          {buttonText}
-        </RQButton>
-      ) : (
-        <AuthConfirmationPopover
-          title={authPopover.title}
-          disabled={authPopover.disabled}
-          callback={authPopover.callback}
-          source={authPopover.source}
-        >
-          <RQButton
-            // @ts-ignore
-            type={type}
-            onClick={onClickHandler}
-            icon={icon}
-          >
-            {buttonText}
-          </RQButton>
-        </AuthConfirmationPopover>
-      );
-    });
+    .map(({ type, icon, buttonText, onClickHandler }) => (
+      // @ts-ignore
+      <RQButton type={type} onClick={onClickHandler} icon={icon}>
+        {buttonText}
+      </RQButton>
+    ));
 
   const getMockTableTitle = () => {
     switch (mockType) {

@@ -1,4 +1,6 @@
 import { createMock } from "backend/mocks/createMock";
+import { LOGGED_OUT_STATE_UID } from "backend/utils";
+import { LOCAL_MOCK_BASE_URL, generateLocalMockUrl } from "backend/mocks/localStore/mockUrl";
 import APP_CONSTANTS from "config/constants";
 import { isBackendEnvBeta, isBackendEnvEmulator } from "utils/EnvUtils";
 import { v4 as uuidv4 } from "uuid";
@@ -138,6 +140,16 @@ export const generateFinalUrlParts = ({
   password?: string;
   collectionPath?: string;
 }) => {
+  if (!uid || uid === LOGGED_OUT_STATE_UID) {
+    const url = generateLocalMockUrl({ endpoint, collectionPath });
+    return {
+      prefix: `${LOCAL_MOCK_BASE_URL}/${collectionPath ? `${collectionPath}/` : ""}`,
+      suffix: "",
+      endpoint: endpoint,
+      url,
+    };
+  }
+
   let prefix = generateEndpointPrefix(username, teamId, collectionPath);
   let suffix = generateEndpointSuffix(username, uid, teamId, password);
 

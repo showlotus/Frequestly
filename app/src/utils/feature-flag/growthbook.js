@@ -2,9 +2,14 @@ import { GrowthBook } from "@growthbook/growthbook";
 import { trackAttr, trackEvent } from "modules/analytics";
 import { buildBasicUserProperties } from "modules/analytics/utils";
 
+export const OSS_FEATURE_FLAGS = {
+  show_upgrade_popovers: { defaultValue: false },
+  backgates_restriction: { defaultValue: false },
+  show_feature_limit_banner: { defaultValue: false },
+  onboarding_activation_v2: { defaultValue: "variant1" },
+};
+
 export const growthbook = new GrowthBook({
-  apiHost: "https://cdn.growthbook.io",
-  clientKey: process.env.VITE_GROWTHBOOK_CLIENT_KEY,
   enableDevMode: true,
   trackingCallback: (experiment, result) => {
     trackEvent("experiment_assigned", { id: experiment.key, value: result.value });
@@ -14,6 +19,8 @@ export const growthbook = new GrowthBook({
     trackAttr(attrName, result?.value);
   },
 });
+
+growthbook.setFeatures(OSS_FEATURE_FLAGS);
 
 export const initGrowthbook = (user, userAttributes) => {
   let id = null;

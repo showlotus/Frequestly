@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { Tooltip } from "antd";
-import config from "../../../config";
+import { getAppURL } from "../../../appUrl";
 import { icons } from "../../ruleTypeIcons";
 import ExternalLinkIcon from "../../../../resources/icons/externalLink.svg";
 import { PrimaryActionButton } from "../common/PrimaryActionButton";
@@ -15,28 +15,28 @@ export const HttpsRuleOptions: React.FC = () => {
         icon: icons.Response,
         ruleType: RuleType.RESPONSE,
         title: "Modify API responses",
-        editorLink: `${config.WEB_URL}/rules/editor/create/Response?source=popup`,
+        editorLink: getAppURL("/rules/editor/create/Response?source=popup"),
         tooltipTitle: "Modify response of any XHR/Fetch request",
       },
       {
         icon: icons.Redirect,
         ruleType: RuleType.REDIRECT,
         title: "Redirect requests",
-        editorLink: `${config.WEB_URL}/rules/editor/create/Redirect?source=popup`,
+        editorLink: getAppURL("/rules/editor/create/Redirect?source=popup"),
         tooltipTitle: "Map Local or Redirect a matching pattern to another URL",
       },
       {
         icon: icons.Headers,
         ruleType: RuleType.HEADERS,
         title: "Modify headers",
-        editorLink: `${config.WEB_URL}/rules/editor/create/Headers?source=popup`,
+        editorLink: getAppURL("/rules/editor/create/Headers?source=popup"),
         tooltipTitle: "Modify HTTP request & response headers",
       },
       {
         icon: icons.Replace,
         ruleType: RuleType.REPLACE,
         title: "Replace string",
-        editorLink: `${config.WEB_URL}/rules/editor/create/Replace?source=popup`,
+        editorLink: getAppURL("/rules/editor/create/Replace?source=popup"),
         tooltipTitle: "Replace parts of URL like hostname, query value",
       },
     ],
@@ -60,7 +60,7 @@ export const HttpsRuleOptions: React.FC = () => {
               icon={icon}
               onClick={() => {
                 sendEvent(EVENT.RULE_CREATION_WORKFLOW_STARTED, { rule_type: ruleType });
-                window.open(editorLink, "_blank");
+                chrome.tabs.create({ url: editorLink });
               }}
             >
               {title}
@@ -72,7 +72,7 @@ export const HttpsRuleOptions: React.FC = () => {
         className="view-more-options-link"
         onClick={() => {
           sendEvent(EVENT.EXTENSION_VIEW_ALL_MODIFICATIONS_CLICKED);
-          window.open(`${config.WEB_URL}/rules/create?source=popup`, "_blank");
+          chrome.tabs.create({ url: getAppURL("/rules/create?source=popup") });
         }}
       >
         View more options <ExternalLinkIcon />

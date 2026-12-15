@@ -13,8 +13,10 @@ import MockEditor from "./Editor/index";
 import { MockEditorDataSchema } from "./types";
 import { editorDataToMockDataConverter, generateFinalUrl, mockDataToEditorDataAdapter } from "../utils";
 import { defaultCssEditorMock, defaultEditorMock, defaultHtmlEditorMock, defaultJsEditorMock } from "./constants";
-import { FileType, MockType, RQMockCollection } from "../types";
+import { FileType, MockRecordType, MockType, RQMockCollection } from "../types";
 import { getMock } from "backend/mocks/getMock";
+import { getMocks } from "backend/mocks/getMocks";
+import { getMocksOwnerUid } from "features/mocks/utils/owner";
 import { useSelector } from "react-redux";
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
 import { updateMock } from "backend/mocks/updateMock";
@@ -45,7 +47,7 @@ const MockEditorIndex: React.FC<Props> = ({
   const navigate = useNavigate();
   const location = useLocation();
   const user = useSelector(getUserAuthDetails);
-  const uid = user?.details?.profile?.uid;
+  const uid = getMocksOwnerUid(user);
   const activeWorkspaceId = useSelector(getActiveWorkspaceId);
   const { validatePermission } = useRBAC();
   const { isValidPermission } = validatePermission("mock_api", "create");
@@ -96,10 +98,25 @@ const MockEditorIndex: React.FC<Props> = ({
       });
   }, [mockEditorData?.collectionId, activeWorkspaceId, uid]);
 
-  const onMockSave = (data: MockEditorDataSchema) => {
+  const onMockSave = async (data: MockEditorDataSchema) => {
+    const finalMockData = editorDataToMockDataConverter(data);
+    const targetCollectionId = isNew ? collectionId : mockEditorData?.collectionId ?? "";
+    const existingMocks = await getMocks(uid, MockType.API, activeWorkspaceId);
+    const hasDuplicateEndpoint = existingMocks.some(
+      (record) =>
+        record.recordType !== MockRecordType.COLLECTION &&
+        record.id !== (isNew ? undefined : mockId) &&
+        (record.collectionId ?? "") === targetCollectionId &&
+        record.endpoint === finalMockData.endpoint
+    );
+
+    if (hasDuplicateEndpoint) {
+      toast.error("A mock with this endpoint already exists in this collection");
+      return;
+    }
+
     setSavingInProgress(true);
 
-    const finalMockData = editorDataToMockDataConverter(data);
     if (isNew) {
       return createMock(uid, { ...finalMockData, collectionId }, activeWorkspaceId, collectionId).then((mockId) => {
         setSavingInProgress(false);
@@ -110,10 +127,11 @@ const MockEditorIndex: React.FC<Props> = ({
           if (selectOnSave) {
             const url = generateFinalUrl({
               endpoint: finalMockData.endpoint,
-              uid: user?.details?.profile?.uid,
+              uid,
               username: undefined,
               teamId: activeWorkspaceId,
               password: data?.password,
+              collectionPath: mockCollectionData?.path ?? "",
             });
             selectOnSave(url);
             return;

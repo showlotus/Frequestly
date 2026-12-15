@@ -28,6 +28,10 @@ export const getAllSupportedWebURLs = () => {
 export const getAllSupportedAppOrigins = () => {
   const supportedOriginsSet = new Set([]);
 
+  if (typeof chrome !== "undefined" && chrome.runtime?.getURL) {
+    supportedOriginsSet.add(new URL(chrome.runtime.getURL("")).origin);
+  }
+
   getAllSupportedWebURLs().forEach((url) => {
     const origin = new URL(url).origin;
     supportedOriginsSet.add(origin);

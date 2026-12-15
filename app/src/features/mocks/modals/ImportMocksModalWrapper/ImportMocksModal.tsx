@@ -20,6 +20,7 @@ import {
 } from "modules/analytics/events/features/mocksV2";
 import "./ImportMocksModal.scss";
 import { getActiveWorkspaceId } from "store/slices/workspaces/selectors";
+import { getMocksOwnerUid } from "features/mocks/utils/owner";
 
 interface ImportMocksModalProps {
   isOpen: boolean;
@@ -38,7 +39,7 @@ export const ImportMocksModal: React.FC<ImportMocksModalProps> = ({
 }) => {
   const navigate = useNavigate();
   const user = useSelector(getUserAuthDetails);
-  const uid = user?.details?.profile?.uid;
+  const uid = getMocksOwnerUid(user);
   const activeWorkspaceId = useSelector(getActiveWorkspaceId);
 
   const [dataToImport, setDataToImport] = useState({
@@ -74,7 +75,7 @@ export const ImportMocksModal: React.FC<ImportMocksModalProps> = ({
         try {
           parsedRecords = JSON.parse(reader.result as string);
 
-          const result = processMocksToImport(user?.details?.profile?.uid, parsedRecords);
+          const result = processMocksToImport(uid, parsedRecords);
 
           setDataToImport(result);
 
@@ -102,7 +103,7 @@ export const ImportMocksModal: React.FC<ImportMocksModalProps> = ({
       };
       reader.readAsText(file);
     },
-    [toggleModal, user?.details?.profile?.uid, source]
+    [toggleModal, uid, source]
   );
 
   const handleRecordsImport = async () => {
@@ -136,8 +137,8 @@ export const ImportMocksModal: React.FC<ImportMocksModalProps> = ({
       const mocksPromises: Promise<unknown>[] = [];
 
       dataToImport.mocks.forEach((mock) => {
-        const newCollectionId = oldToNewCollectionDetails[mock.collectionId].newId;
-        const updatedMock = { ...mock, collectionId: newCollectionId ?? "" };
+        const newCollectionId = oldToNewCollectionDetails[mock.collectionId]?.newId ?? "";
+        const updatedMock = { ...mock, collectionId: newCollectionId };
 
         mocksPromises.push(createMock(uid, updatedMock, activeWorkspaceId, newCollectionId));
       });

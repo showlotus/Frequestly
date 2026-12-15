@@ -28,6 +28,7 @@
     "lint": "eslint --fix --ext .js,.jsx .",
     "type-check": "tsc --noEmit",
     "build": "vite build",
+    "build:embedded": "vite build --mode embedded",
     "build:emulator": "vite build --mode dev-emulator",
     "preview": "npm run build && vite preview --port 3000",
     "preview:emulator": "npm run build:emulator && vite preview --port 3000",

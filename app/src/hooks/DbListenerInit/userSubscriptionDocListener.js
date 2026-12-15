@@ -4,8 +4,13 @@ import { globalActions } from "store/slices/global/slice";
 import { getPlanName, isPremiumUser } from "utils/PremiumUtils";
 import Logger from "lib/logger";
 import { isSetappBuild } from "../../utils/AppUtils";
+import { isOssEdition } from "utils/edition";
 
 export const userSubscriptionDocListener = (dispatch, uid) => {
+  if (isOssEdition) {
+    return;
+  }
+
   if (uid) {
     try {
       const db = getFirestore(firebaseApp);
@@ -61,6 +66,25 @@ const checkIfAnnualPlan = (firestoreData) => {
 };
 
 export const preparePlan = (firestoreData) => {
+  if (isOssEdition) {
+    return {
+      planId: "professional",
+      status: "active",
+      planName: "professional",
+      subscription: {
+        cancelAtPeriodEnd: false,
+        endDate: "2099-12-31",
+        startDate: "2024-01-01",
+        id: "oss_subscription",
+        duration: "annually",
+        quantity: 1,
+        billingId: null,
+        isBrowserstackSubscription: false,
+      },
+      type: "oss",
+    };
+  }
+
   if (isSetappBuild()) {
     const today = new Date();
     const endDate = new Date();

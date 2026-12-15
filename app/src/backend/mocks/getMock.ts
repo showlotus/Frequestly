@@ -4,10 +4,12 @@ import { MockRecordType, RQMockSchema } from "components/features/mocksV2/types"
 import { BODY_IN_BUCKET_ENABLED } from "./constants";
 import { createResponseBodyFilepath } from "./utils";
 import { getFile } from "services/firebaseStorageService";
+import { LOGGED_OUT_STATE_UID } from "backend/utils";
+import { getLocalMock } from "./localStore";
 
 export const getMock = async (uid: string, mockId: string, teamId?: string): Promise<RQMockSchema | null> => {
-  if (!uid) {
-    return null;
+  if (!uid || uid === LOGGED_OUT_STATE_UID) {
+    return getLocalMock(mockId);
   }
 
   const mock = await getMockFromFirebase(mockId).catch((): null => null);

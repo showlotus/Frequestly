@@ -32,6 +32,7 @@ import "./mocksTable.scss";
 import { updateMocksCollection } from "backend/mocks/updateMocksCollection";
 import { getActiveWorkspaceId, isActiveWorkspaceShared } from "store/slices/workspaces/selectors";
 import { useRBAC } from "features/rbac";
+import { getMocksOwnerUid } from "features/mocks/utils/owner";
 
 export interface MocksTableProps {
   source: MockListSource;
@@ -68,7 +69,7 @@ export const MocksTable: React.FC<MocksTableProps> = ({
   const isRuleEditor = pathname.includes(PATHS.RULE_EDITOR.RELATIVE);
   const user = useSelector(getUserAuthDetails);
   const isSharedWorkspaceMode = useSelector(isActiveWorkspaceShared);
-  const uid = user?.details?.profile?.uid;
+  const uid = getMocksOwnerUid(user);
   const activeWorkspaceId = useSelector(getActiveWorkspaceId);
 
   useEffect(() => {
@@ -204,9 +205,10 @@ export const MocksTable: React.FC<MocksTableProps> = ({
               return;
             }
 
+            const collectionPath = ((allRecordsMap[record.collectionId] as unknown) as RQMockCollection)?.path ?? "";
             const url = record.isOldMock
               ? record.url
-              : generateFinalUrl({ endpoint: record.endpoint, uid: user?.details?.profile?.uid });
+              : generateFinalUrl({ endpoint: record.endpoint, uid, collectionPath });
             handleItemSelect(record.id, url, record.isOldMock);
           },
         };

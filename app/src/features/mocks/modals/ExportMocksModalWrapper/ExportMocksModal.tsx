@@ -14,6 +14,7 @@ import { trackMocksExported } from "modules/analytics/events/features/mocksV2";
 import Logger from "lib/logger";
 import "./ExportMocksModal.scss";
 import { getActiveWorkspaceId } from "store/slices/workspaces/selectors";
+import { getMocksOwnerUid } from "features/mocks/utils/owner";
 
 const EmptySelectionView = () => {
   return (
@@ -38,7 +39,7 @@ export const ExportMocksModal: React.FC<ShareMocksModalProps> = ({
   onSuccess = () => {},
 }) => {
   const user = useSelector(getUserAuthDetails);
-  const uid = user?.details?.profile?.uid;
+  const uid = getMocksOwnerUid(user);
   const activeWorkspaceId = useSelector(getActiveWorkspaceId);
 
   const [isMocksLoading, setIsMocksLoading] = useState(false);

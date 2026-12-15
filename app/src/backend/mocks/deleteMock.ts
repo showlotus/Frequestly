@@ -1,10 +1,11 @@
 import firebaseApp from "../../firebase";
 import { doc, updateDoc, getFirestore, Timestamp } from "firebase/firestore";
 import { removeUserMockSelector } from "./common";
-import { getOwnerId } from "backend/utils";
+import { getOwnerId, LOGGED_OUT_STATE_UID } from "backend/utils";
+import { deleteLocalMock } from "./localStore";
 export const deleteMock = async (uid: string, mockId: string, teamId?: string): Promise<boolean> => {
-  if (!uid) {
-    return false;
+  if (!uid || uid === LOGGED_OUT_STATE_UID) {
+    return deleteLocalMock(mockId);
   }
   const ownerId = getOwnerId(uid, teamId);
 

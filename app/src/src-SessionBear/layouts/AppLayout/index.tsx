@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { submitAppDetailAttributes } from "utils/AnalyticsUtils.js";
 import { ConfigProvider } from "antd";
 import enUS from "antd/lib/locale/en_US";
@@ -22,11 +22,6 @@ import { GlobalModals } from "./GlobalModals";
 import { LoginRequiredHandler } from "hooks/LoginRequiredHandler";
 
 const App: React.FC = () => {
-  useEffect(() => {
-    // Load features asynchronously when the app renders
-    growthbook.loadFeatures({ autoRefresh: true });
-  }, []);
-
   useIsExtensionEnabled();
   submitAppDetailAttributes();
   useInitializeNewUserSessionRecordingConfig();

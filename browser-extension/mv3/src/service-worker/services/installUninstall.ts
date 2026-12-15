@@ -4,7 +4,9 @@ import { initBlockedDomainsStorage } from "../../utils";
 const handleExtensionInstalledOrUpdated = (details: chrome.runtime.InstalledDetails) => {
   if (details.reason === chrome.runtime.OnInstalledReason.INSTALL) {
     initBlockedDomainsStorage();
-    chrome.tabs.create({ url: config.LANDING_PAGE_BASE_URL + "/extension-installed-success" });
+    if (!config.APP_IN_EXTENSION) {
+      chrome.tabs.create({ url: config.LANDING_PAGE_BASE_URL + "/extension-installed-success" });
+    }
   }
 
   if (details.reason === chrome.runtime.OnInstalledReason.UPDATE) {
@@ -16,5 +18,7 @@ const handleExtensionInstalledOrUpdated = (details: chrome.runtime.InstalledDeta
 
 export const handleInstallUninstall = () => {
   chrome.runtime.onInstalled.addListener(handleExtensionInstalledOrUpdated);
-  chrome.runtime.setUninstallURL(config.WEB_URL + "/goodbye/");
+  if (!config.APP_IN_EXTENSION) {
+    chrome.runtime.setUninstallURL(config.WEB_URL + "/goodbye/");
+  }
 };

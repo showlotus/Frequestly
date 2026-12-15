@@ -13,6 +13,7 @@ import { cleanupEndpoint, validateEndpoint } from "components/features/mocksV2/M
 import { toast } from "utils/Toast";
 import "./createOrUpdateCollectionModal.scss";
 import { getActiveWorkspace, getActiveWorkspaceId } from "store/slices/workspaces/selectors";
+import { getMocksOwnerUid } from "features/mocks/utils/owner";
 
 interface Props {
   id?: string;
@@ -38,7 +39,7 @@ export const CreateOrUpdateCollectionModal: React.FC<Props> = ({
   onSuccess,
 }) => {
   const user = useSelector(getUserAuthDetails);
-  const uid = user?.details?.profile?.uid;
+  const uid = getMocksOwnerUid(user);
   const activeWorkspaceId = useSelector(getActiveWorkspaceId);
   const activeWorkspace = useSelector(getActiveWorkspace);
 

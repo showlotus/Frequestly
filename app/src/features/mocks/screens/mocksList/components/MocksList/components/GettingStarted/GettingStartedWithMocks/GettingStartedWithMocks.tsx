@@ -1,14 +1,10 @@
 import React from "react";
-import { useSelector } from "react-redux";
 import { Row, Col } from "antd";
 import { RQButton } from "lib/design-system/components";
-import { getUserAuthDetails } from "store/slices/global/user/selectors";
-import { AuthConfirmationPopover } from "components/hoc/auth/AuthConfirmationPopover";
 import { AiOutlineCloudUpload } from "@react-icons/all-files/ai/AiOutlineCloudUpload";
 import { AiOutlineQuestionCircle } from "@react-icons/all-files/ai/AiOutlineQuestionCircle";
 import { FiArrowUpRight } from "@react-icons/all-files/fi/FiArrowUpRight";
 import { LuImport } from "@react-icons/all-files/lu/LuImport";
-import { SOURCE } from "modules/analytics/events/common/constants.js";
 import { MockType } from "components/features/mocksV2/types";
 import "./gettingStartedWithMocks.scss";
 import { getLinkWithMetadata } from "modules/analytics/metadata";
@@ -26,14 +22,12 @@ export const GettingStartedWithMocks: React.FC<Props> = ({
   handleUploadAction,
   handleImportAction,
 }) => {
-  const user = useSelector(getUserAuthDetails);
-
   const renderDescription = () => {
     switch (mockType) {
       case MockType.FILE:
         return "Host your JS/CSS files online and use them anywhere - prefect for debugging or overriding live assets";
       case MockType.API:
-        return "Store and serve JSON responses from the cloud to power your frontend development - no backend setup needed";
+        return "Store and serve JSON responses locally to power your frontend development - no backend setup needed";
       default:
         return "Create mocks APIs or files with different status codes, delay, response headers or body";
     }
@@ -100,47 +94,20 @@ export const GettingStartedWithMocks: React.FC<Props> = ({
           <div className="empty-mocks-heading">{renderNoMocksText()}</div>
           <p className="empty-mocks-description">{renderDescription()}</p>
           <div className="btns-container">
-            <AuthConfirmationPopover
-              title="You need to sign up to upload file"
-              callback={handleUploadAction}
-              source={mockType === MockType.API ? SOURCE.CREATE_API_MOCK : SOURCE.CREATE_FILE_MOCK}
+            <RQButton
+              type="default"
+              icon={<AiOutlineCloudUpload />}
+              className="upload-btn"
+              onClick={() => handleUploadAction()}
             >
-              <RQButton
-                type="default"
-                icon={<AiOutlineCloudUpload />}
-                className="upload-btn"
-                onClick={() => user?.loggedIn && handleUploadAction()}
-              >
-                <span>Upload {mockType === MockType.FILE ? "File" : "JSON"}</span>
-              </RQButton>
-            </AuthConfirmationPopover>
-            <AuthConfirmationPopover
-              title="You need to sign up to import file"
-              callback={handleImportAction}
-              source={SOURCE.MOCKS_GETTING_STARTED}
-            >
-              <RQButton
-                type="default"
-                icon={<LuImport className="anticon" />}
-                onClick={() => user?.loggedIn && handleImportAction?.()}
-              >
-                <span>Import</span>
-              </RQButton>
-            </AuthConfirmationPopover>
-            <AuthConfirmationPopover
-              title="You need to sign up to create JSON file"
-              disabled={mockType === MockType.FILE}
-              callback={handleCreateNew}
-              source={SOURCE.CREATE_API_MOCK}
-            >
-              <RQButton
-                type="primary"
-                className="getting-started-btn"
-                onClick={(user?.loggedIn || mockType === MockType.FILE) && handleCreateNew}
-              >
-                {renderCreateMockText()}
-              </RQButton>
-            </AuthConfirmationPopover>
+              <span>Upload {mockType === MockType.FILE ? "File" : "JSON"}</span>
+            </RQButton>
+            <RQButton type="default" icon={<LuImport className="anticon" />} onClick={() => handleImportAction?.()}>
+              <span>Import</span>
+            </RQButton>
+            <RQButton type="primary" className="getting-started-btn" onClick={() => handleCreateNew()}>
+              {renderCreateMockText()}
+            </RQButton>
           </div>
         </div>
         {mockType && (

@@ -1,0 +1,8 @@
+{
+  "WEB_URL": "http://localhost:3000",
+  "SESSIONS_URL": "http://localhost:3000/sessions",
+  "OTHER_WEB_URLS": [],
+  "LANDING_PAGE_BASE_URL": "http://localhost:3000",
+  "APP_IN_EXTENSION": true,
+  "logLevel": "info"
+}

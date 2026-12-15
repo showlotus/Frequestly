@@ -1,20 +1,13 @@
 import React, { useMemo } from "react";
 import { useLocation } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { Tooltip } from "antd";
-import { getAppMode, getIsSecondarySidebarCollapsed, getNetworkSessionSaveInProgress } from "store/selectors";
+import { getAppMode, getIsSecondarySidebarCollapsed } from "store/selectors";
 
 import { PrimarySidebarLink } from "./components/PrimarySidebarLink/PrimarySidebarLink";
 import { PrimarySidebarItem } from "../type";
-import InviteButton from "./components/InviteButton/InviteButton";
 import PATHS from "config/constants/sub/paths";
 //@ts-ignore
 import { CONSTANTS as GLOBAL_CONSTANTS } from "@requestly/requestly-core";
-import { isFeatureCompatible } from "utils/CompatibilityUtils";
-import FEATURES from "config/constants/sub/features";
-import { useFeatureIsOn } from "@growthbook/growthbook-react";
-import JoinSlackButton from "./components/JoinSlackButton/JoinSlackButton";
-import useFetchSlackInviteVisibility from "components/misc/SupportPanel/useSlackInviteVisibility";
 import { SidebarToggleButton } from "componentsV2/SecondarySidebar/components/SidebarToggleButton/SidebarToggleButton";
 import APP_CONSTANTS from "config/constants";
 import { useCheckLocalSyncSupport } from "features/apiClient/helpers/modules/sync/useCheckLocalSyncSupport";
@@ -26,7 +19,6 @@ import NetworkIcon from "/assets/media/common/feature_network.svg";
 import RulesIcon from "/assets/media/common/feature_rules.svg";
 import ApiIcon from "/assets/media/common/feature_apis.svg";
 import FilesIcon from "/assets/media/common/feature_files.svg";
-import SessionsIcon from "/assets/media/common/feature_sessions.svg";
 
 import "./PrimarySidebar.css";
 
@@ -37,14 +29,12 @@ enum SidebarItemKey {
   RULES = "rules",
   APIs = "apis",
   FILES = "files",
-  SESSIONS = "sessions",
 }
 
 const LocalWorkspaceSidebarOrder = [
   SidebarItemKey.HOME,
   SidebarItemKey.NETWORK,
   SidebarItemKey.APIs,
-  SidebarItemKey.SESSIONS,
   SidebarItemKey.RULES,
   SidebarItemKey.FILES,
 ];
@@ -56,20 +46,13 @@ const defaultSidebarOrder = [
   SidebarItemKey.RULES,
   SidebarItemKey.APIs,
   SidebarItemKey.FILES,
-  SidebarItemKey.SESSIONS,
 ];
 
 export const PrimarySidebar: React.FC = () => {
   const { pathname } = useLocation();
   const appMode = useSelector(getAppMode);
-  const isSavingNetworkSession = useSelector(getNetworkSessionSaveInProgress);
   const isSecondarySidebarCollapsed = useSelector(getIsSecondarySidebarCollapsed);
-  const isSlackConnectFeatureEnabled = useFeatureIsOn("slack_connect");
-  const isSlackInviteVisible = useFetchSlackInviteVisibility();
   const isLocalSyncEnabled = useCheckLocalSyncSupport();
-
-  const isDesktopSessionsCompatible =
-    useFeatureIsOn("desktop-sessions") && isFeatureCompatible(FEATURES.DESKTOP_SESSIONS);
 
   const isSecondarySidebarToggleAllowed = [
     APP_CONSTANTS.PATHS.RULES.INDEX,
@@ -77,8 +60,6 @@ export const PrimarySidebar: React.FC = () => {
   ].some((path) => pathname.includes(path));
 
   const sidebarItems = useMemo(() => {
-    const showTooltipForSessionIcon = appMode === GLOBAL_CONSTANTS.APP_MODES.DESKTOP && isSavingNetworkSession;
-
     const itemsMap: Record<SidebarItemKey, PrimarySidebarItem> = {
       [SidebarItemKey.HOME]: {
         id: 0,
@@ -147,42 +128,10 @@ export const PrimarySidebar: React.FC = () => {
         ),
         disabled: isLocalSyncEnabled,
       },
-      [SidebarItemKey.SESSIONS]: {
-        id: 6,
-        title: "Sessions",
-        path: PATHS.SESSIONS.INDEX,
-        icon: (
-          <Tooltip
-            placement="right"
-            open={isSavingNetworkSession}
-            title={showTooltipForSessionIcon ? "View and manage your saved sessions here" : ""}
-          >
-            <img src={SessionsIcon} alt="sessions" />
-          </Tooltip>
-        ),
-        display: true,
-      },
     };
 
-    if (isDesktopSessionsCompatible) {
-      itemsMap[SidebarItemKey.SESSIONS] = {
-        id: 6,
-        title: "Desktop Sessions",
-        path: PATHS.SESSIONS.DESKTOP.INDEX,
-        icon: (
-          <Tooltip
-            placement="right"
-            open={isSavingNetworkSession}
-            title={showTooltipForSessionIcon ? "View and manage your saved sessions here" : ""}
-          >
-            <img src={SessionsIcon} alt="Desktopsessions" />
-          </Tooltip>
-        ),
-        display: true,
-      };
-    }
     return itemsMap;
-  }, [appMode, isSavingNetworkSession, isLocalSyncEnabled, isDesktopSessionsCompatible]);
+  }, [appMode, isLocalSyncEnabled]);
 
   const renderSidebarItems = (order: SidebarItemKey[]) => {
     return order.map((item) => {
@@ -207,10 +156,6 @@ export const PrimarySidebar: React.FC = () => {
       <ul>
         {isLocalSyncEnabled ? renderSidebarItems(LocalWorkspaceSidebarOrder) : renderSidebarItems(defaultSidebarOrder)}
       </ul>
-      <div className="primary-sidebar-bottom-btns">
-        {isSlackConnectFeatureEnabled && isSlackInviteVisible && <JoinSlackButton />}
-        {!isLocalSyncEnabled && <InviteButton />}
-      </div>
     </div>
   );
 };

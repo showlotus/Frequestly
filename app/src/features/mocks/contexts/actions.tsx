@@ -27,6 +27,7 @@ import { DEFAULT_COLLECTION_ID, DEFAULT_COLLECTION_PATH } from "../constants";
 import { getActiveWorkspaceId } from "store/slices/workspaces/selectors";
 import { RBAC, useRBAC } from "features/rbac";
 import { ImporterType } from "components/Home/types";
+import { getMocksOwnerUid } from "features/mocks/utils/owner";
 import { SOURCE } from "modules/analytics/events/common/constants";
 
 type MocksActionContextType = {
@@ -54,7 +55,7 @@ export const MocksActionContextProvider: React.FC<RulesProviderProps> = ({ child
   const navigate = useNavigate();
   const { state } = useLocation();
   const user = useSelector(getUserAuthDetails);
-  const uid = user?.details?.profile?.uid;
+  const uid = getMocksOwnerUid(user);
   const activeWorkspaceId = useSelector(getActiveWorkspaceId);
   const { validatePermission, getRBACValidationFailureErrorMessage } = useRBAC();
   const { isValidPermission } = validatePermission("mock_api", "create");

@@ -1,4 +1,5 @@
-import { getOwnerId } from "backend/utils";
+import { getOwnerId, LOGGED_OUT_STATE_UID } from "backend/utils";
+import { updateLocalMocksCollection } from "./localStore";
 import firebaseApp from "../../firebase";
 import { Timestamp, doc, getFirestore, writeBatch } from "firebase/firestore";
 
@@ -9,8 +10,8 @@ export const updateMocksCollection = async (
   updatedCollectionPath: string = "",
   teamId?: string
 ): Promise<boolean | null> => {
-  if (!uid) {
-    return null;
+  if (!uid || uid === LOGGED_OUT_STATE_UID) {
+    return updateLocalMocksCollection(mockIds, updatedCollectionId, updatedCollectionPath);
   }
 
   const ownerId = getOwnerId(uid, teamId);

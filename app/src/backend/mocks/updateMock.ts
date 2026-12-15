@@ -1,10 +1,11 @@
 import firebaseApp from "../../firebase";
 import { doc, getFirestore, Timestamp, updateDoc } from "firebase/firestore";
 import { MockRecordType, RQMockSchema } from "components/features/mocksV2/types";
-import { getOwnerId } from "backend/utils";
+import { getOwnerId, LOGGED_OUT_STATE_UID } from "backend/utils";
 import { updateUserMockSelectorsMap, uploadResponseBodyFiles } from "./common";
 import { BODY_IN_BUCKET_ENABLED } from "./constants";
 import { createResponseBodyFilepath } from "./utils";
+import { updateLocalMock } from "./localStore";
 
 export const updateMock = async (
   uid: string,
@@ -12,8 +13,8 @@ export const updateMock = async (
   mockData: RQMockSchema,
   teamId?: string
 ): Promise<boolean | null> => {
-  if (!uid) {
-    return null;
+  if (!uid || uid === LOGGED_OUT_STATE_UID) {
+    return updateLocalMock(mockId, mockData);
   }
   const ownerId = getOwnerId(uid, teamId);
 

@@ -12,6 +12,7 @@ import { trackMockCollectionDeleted } from "modules/analytics/events/features/mo
 import { toast } from "utils/Toast";
 import "./deleteCollectionModal.scss";
 import { getActiveWorkspaceId } from "store/slices/workspaces/selectors";
+import { getMocksOwnerUid } from "features/mocks/utils/owner";
 
 interface DeleteCollectionModalProps {
   visible: boolean;
@@ -27,7 +28,7 @@ export const DeleteCollectionModal: React.FC<DeleteCollectionModalProps> = ({
   onSuccess,
 }) => {
   const user = useSelector(getUserAuthDetails);
-  const uid = user?.details?.profile?.uid;
+  const uid = getMocksOwnerUid(user);
   const activeWorkspaceId = useSelector(getActiveWorkspaceId);
 
   const [isDeletingOnlyCollection, setIsDeletingOnlyCollection] = useState(false);

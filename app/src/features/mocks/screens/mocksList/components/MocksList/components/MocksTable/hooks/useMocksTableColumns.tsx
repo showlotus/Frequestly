@@ -28,6 +28,7 @@ import { getActiveWorkspaceId, isActiveWorkspaceShared } from "store/slices/work
 import { useRBAC } from "features/rbac";
 import { Conditional } from "components/common/Conditional";
 import { copyToClipBoard } from "utils/Misc";
+import { getMocksOwnerUid } from "features/mocks/utils/owner";
 
 export const useMocksTableColumns = ({
   source,
@@ -46,6 +47,7 @@ export const useMocksTableColumns = ({
   };
 
   const user = useSelector(getUserAuthDetails);
+  const uid = getMocksOwnerUid(user);
   const isSharedWorkspaceMode = useSelector(isActiveWorkspaceShared);
   const activeWorkspaceId = useSelector(getActiveWorkspaceId);
   const { pathname } = useLocation();
@@ -306,7 +308,7 @@ export const useMocksTableColumns = ({
                 ? record.url
                 : generateFinalUrl({
                     endpoint: record.endpoint,
-                    uid: user?.details?.profile?.uid,
+                    uid,
                     username: user?.details?.username,
                     teamId: activeWorkspaceId,
                     password: record?.password,
@@ -404,7 +406,7 @@ export const useMocksTableColumns = ({
                   // Not sending username as it might change
                   url = generateFinalUrl({
                     endpoint: record.endpoint,
-                    uid: user?.details?.profile?.uid,
+                    uid,
                     username: null,
                     teamId: activeWorkspaceId,
                     password: record?.password,

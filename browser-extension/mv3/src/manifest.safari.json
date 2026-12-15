@@ -35,7 +35,7 @@
     "128": "resources/images/128x128.png"
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; script-src-elem 'self'; object-src 'self'"
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; script-src-elem 'self'; object-src 'self'"
   },
   "permissions": ["contextMenus", "storage", "tabs", "webNavigation", "webRequest"],
   "host_permissions": ["<all_urls>"]

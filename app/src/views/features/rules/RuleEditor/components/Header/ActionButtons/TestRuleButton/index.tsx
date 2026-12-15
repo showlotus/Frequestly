@@ -6,6 +6,7 @@ import { getModeData } from "components/features/rules/RuleBuilder/actions";
 import { useLocation } from "react-router-dom";
 import RULE_EDITOR_CONFIG from "config/constants/sub/rule-editor";
 import { isFeatureCompatible } from "utils/CompatibilityUtils";
+import { isExtensionPage } from "utils/AppUtils";
 import FEATURES from "config/constants/sub/features";
 import { useRBAC } from "features/rbac";
 import "./index.scss";
@@ -17,6 +18,8 @@ export const TestRuleButton: React.FC = () => {
   const { isValidPermission } = validatePermission("http_rule", "create");
 
   const MODE = getModeData(location).MODE;
+
+  if (isExtensionPage()) return null;
 
   if (isFeatureCompatible(FEATURES.TEST_THIS_RULE)) {
     return (

@@ -7,6 +7,7 @@ import { globalActions } from "store/slices/global/slice";
 import { FeatureLimitType } from "./types";
 import { getPlanNameFromId } from "utils/PremiumUtils";
 import { PRICING } from "features/pricing";
+import { isOssEdition } from "utils/edition";
 
 const premiumPlansToCheckLimit = [PRICING.PLAN_NAMES.LITE, PRICING.PLAN_NAMES.BASIC, PRICING.PLAN_NAMES.BASIC_V2];
 
@@ -18,6 +19,13 @@ export const useFeatureLimiter = () => {
   const userPlan = isUserPremium ? getPlanNameFromId(user?.details?.planDetails?.planId) : PRICING.PLAN_NAMES.FREE;
 
   const checkFeatureLimits = () => {
+    if (isOssEdition) {
+      if (user.isLimitReached) {
+        dispatch(globalActions.updateUserLimitReached(false));
+      }
+      return;
+    }
+
     if (isUserPremium && !premiumPlansToCheckLimit.includes(userPlan)) {
       if (user.isLimitReached) {
         dispatch(globalActions.updateUserLimitReached(false));
@@ -50,6 +58,8 @@ export const useFeatureLimiter = () => {
   };
 
   const getFeatureLimitValue = (featureLimitType: FeatureLimitType) => {
+    if (isOssEdition) return Infinity;
+
     if (featureLimitType === FeatureLimitType.free) return Infinity; // free feature
 
     if (!(featureLimitType in FeatureLimitType)) return Infinity; // free feature
@@ -63,6 +73,8 @@ export const useFeatureLimiter = () => {
   };
 
   const getIsFeatureEnabled = (featureLimitType: FeatureLimitType) => {
+    if (isOssEdition) return true;
+
     return (
       featureLimits[userPlan]?.[featureLimitType] ?? featureLimits[PRICING.PLAN_NAMES.BASIC_V2]?.[featureLimitType]
     );

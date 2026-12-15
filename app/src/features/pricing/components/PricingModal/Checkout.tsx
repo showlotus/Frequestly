@@ -8,6 +8,7 @@ import { LoadingOutlined } from "@ant-design/icons";
 import { MdArrowBack } from "@react-icons/all-files/md/MdArrowBack";
 import { trackPricingModalStripeWindowOpened } from "features/pricing/analytics";
 import { redirectToAccountDetails } from "utils/RedirectionUtils";
+import { isExtensionPage } from "utils/AppUtils";
 import { useSelector } from "react-redux";
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
 import { getBillingTeamRedirectURL } from "backend/billing";
@@ -24,7 +25,9 @@ interface CheckoutProps {
   source: string;
   onCheckoutCompleted?: () => void;
 }
-const stripePromise = loadStripe(process.env.VITE_REACT_APP_STRIPE_PUBLISHABLE_KEY);
+const stripePromise = isExtensionPage()
+  ? null
+  : loadStripe(process.env.VITE_REACT_APP_STRIPE_PUBLISHABLE_KEY);
 
 export const Checkout: React.FC<CheckoutProps> = ({
   clientSecret,

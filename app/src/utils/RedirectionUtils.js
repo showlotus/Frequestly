@@ -9,6 +9,11 @@ import { CONSTANTS as GLOBAL_CONSTANTS } from "@requestly/requestly-core";
 //CONSTANTS
 const { PATHS, LINKS } = APP_CONSTANTS;
 
+const getAppPageURL = (path) => {
+  if (window.location.protocol !== "chrome-extension:") return path;
+  return `${window.location.pathname}${window.location.search}#${path.startsWith("/") ? path : `/${path}`}`;
+};
+
 /* LAYOUTS */
 
 export const redirectToRoot = (navigate) => {
@@ -20,7 +25,7 @@ export const redirectToRoot = (navigate) => {
 /* FEATURE - RULES - List of Rules */
 export const redirectToRules = (navigate, hardRedirect) => {
   if (hardRedirect) {
-    window.location.href = PATHS.RULES.ABSOLUTE;
+    window.location.href = getAppPageURL(PATHS.RULES.ABSOLUTE);
   } else {
     navigate(PATHS.RULES.ABSOLUTE);
   }
@@ -63,7 +68,7 @@ export const redirectToRuleEditor = (
   replaceCurrentRouteInHistory = false
 ) => {
   if (newTab) {
-    window.open(`${PATHS.RULE_EDITOR.EDIT_RULE.ABSOLUTE}/${ruleId}`, "_blank");
+    window.open(getAppPageURL(`${PATHS.RULE_EDITOR.EDIT_RULE.ABSOLUTE}/${ruleId}`), "_blank");
   } else {
     navigate(`${PATHS.RULE_EDITOR.EDIT_RULE.ABSOLUTE}/${ruleId}`, {
       state: { source },
@@ -76,7 +81,7 @@ export const redirectToRuleEditor = (
 
 export const redirectToSharedList = (navigate, hardRedirect) => {
   if (hardRedirect) {
-    window.location.href = PATHS.SHARED_LISTS.ABSOLUTE;
+    window.location.href = getAppPageURL(PATHS.SHARED_LISTS.ABSOLUTE);
   } else {
     navigate(PATHS.SHARED_LISTS.ABSOLUTE);
   }
@@ -305,7 +310,7 @@ export const redirectToPricingPlans = (navigate) => {
   if (navigate) {
     navigate(PATHS.PRICING.ABSOLUTE);
   } else {
-    window.location.replace(PATHS.PRICING.ABSOLUTE);
+    window.location.replace(getAppPageURL(PATHS.PRICING.ABSOLUTE));
   }
 };
 
@@ -341,7 +346,7 @@ export const redirectToGDPRPage = (navigate, { newTab }) => {
 /* ACCOUNT - View Account Details */
 export const redirectToAccountDetails = (navigate, hardRedirect) => {
   if (hardRedirect) {
-    window.location.href = PATHS.ACCOUNT.ABSOLUTE;
+    window.location.href = getAppPageURL(PATHS.ACCOUNT.ABSOLUTE);
   } else {
     navigate(PATHS.ACCOUNT.ABSOLUTE);
   }
@@ -375,7 +380,7 @@ export const redirectToManageWorkspace = (navigate, teamId, state = {}) => {
 
 export const redirectToMyTeams = (navigate, hardRedirect) => {
   if (hardRedirect) {
-    window.location.href = PATHS.ACCOUNT.MY_TEAMS.ABSOLUTE;
+    window.location.href = getAppPageURL(PATHS.ACCOUNT.MY_TEAMS.ABSOLUTE);
   } else {
     navigate(PATHS.ACCOUNT.MY_TEAMS.ABSOLUTE);
   }
@@ -383,7 +388,7 @@ export const redirectToMyTeams = (navigate, hardRedirect) => {
 
 export const redirectToCreateNewTeamWorkspace = (navigate, hardRedirect) => {
   if (hardRedirect) {
-    window.location.href = PATHS.ACCOUNT.CREATE_NEW_TEAM_WORKSPACE.ABSOLUTE;
+    window.location.href = getAppPageURL(PATHS.ACCOUNT.CREATE_NEW_TEAM_WORKSPACE.ABSOLUTE);
   } else {
     navigate(PATHS.ACCOUNT.CREATE_NEW_TEAM_WORKSPACE.ABSOLUTE);
   }
@@ -419,7 +424,7 @@ export const redirectToUpdateSubscription = ({ mode, teamId, planType, isRenewal
 /* MISC */
 export const redirectTo404 = (navigate, hardRedirect) => {
   if (hardRedirect) {
-    window.location.href = PATHS.PAGE404.ABSOLUTE;
+    window.location.href = getAppPageURL(PATHS.PAGE404.ABSOLUTE);
   } else {
     navigate(PATHS.PAGE404.ABSOLUTE);
   }
@@ -427,7 +432,7 @@ export const redirectTo404 = (navigate, hardRedirect) => {
 
 export const redirectTo403 = (navigate, hardRedirect) => {
   if (hardRedirect) {
-    window.location.href = PATHS.PAGE403.ABSOLUTE;
+    window.location.href = getAppPageURL(PATHS.PAGE403.ABSOLUTE);
   } else {
     navigate(PATHS.PAGE403.ABSOLUTE);
   }
@@ -545,7 +550,7 @@ export const redirectToFileMockEditorCreateMock = (navigate, fileType, collectio
 
 export const redirectToMocksList = (navigate, newTab = false) => {
   if (newTab) {
-    return window.open(PATHS.MOCK_SERVER_V2.ABSOLUTE, "_blank");
+    return window.open(getAppPageURL(PATHS.MOCK_SERVER_V2.ABSOLUTE), "_blank");
   }
   return navigate(PATHS.MOCK_SERVER_V2.ABSOLUTE);
 };
