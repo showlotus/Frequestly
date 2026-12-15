@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TAG: ${{ github.ref_name }}
+      NODE_OPTIONS: "--max-old-space-size=4096"
 
     steps:
       - name: Checkout
