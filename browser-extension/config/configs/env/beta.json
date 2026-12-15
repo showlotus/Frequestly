@@ -3,5 +3,6 @@
   "SESSIONS_URL": "https://beta.requestly.io/sessions",
   "OTHER_WEB_URLS": ["https://beta.requestly.com", "https://app.beta.requestly.com", "https://requestly.com"],
   "LANDING_PAGE_BASE_URL": "https://beta.requestly.com",
+  "APP_IN_EXTENSION": false,
   "logLevel": "debug"
 }

@@ -14,6 +14,7 @@ jobs:
     env:
       TAG: ${{ github.ref_name }}
       NODE_OPTIONS: "--max-old-space-size=4096"
+      CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
 
     steps:
       - name: Checkout
@@ -60,50 +61,36 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          rm -rf browser-extension/mv3/builds
           bash offline/build-embedded.sh
-          (cd browser-extension/mv3 && node scripts/createZip.js)
+          (cd browser-extension/mv3 && node scripts/createCrx.js)
 
-      - name: Build Chrome extension (prod)
-        working-directory: browser-extension/mv3
-        shell: bash
-        run: |
-          set -euo pipefail
-          BROWSER=chrome ENV=prod npm run config
-          BUILD_MODE=production npm run build
-          node scripts/createZip.js
-
-      - name: Build Edge extension (prod)
-        working-directory: browser-extension/mv3
-        shell: bash
-        run: |
-          set -euo pipefail
-          BROWSER=edge ENV=prod npm run config
-          BUILD_MODE=production npm run build
-          node scripts/createZip.js
-
-      - name: Prepare release assets
+      - name: Verify extension artifacts
         shell: bash
         run: |
           set -euo pipefail
           VERSION="${{ steps.version.outputs.version }}"
-          rm -rf release-assets
-          mkdir -p release-assets
-          shopt -s nullglob
-          FOUND=0
-          for browser in chrome edge; do
-            for file in browser-extension/mv3/builds/${browser}/requestly_mv3_v${VERSION}_*.zip; do
-              base="$(basename "$file")"
-              name="${base/requestly_mv3_/requestly_${browser}_}"
-              cp "$file" "release-assets/$name"
-              FOUND=$((FOUND + 1))
-            done
-          done
-          if [ "$FOUND" -ne 3 ]; then
-            echo "::error::Expected 3 release assets, found $FOUND"
-            ls -la release-assets || true
-            exit 1
-          fi
-          ls -la release-assets
+          [ -f "browser-extension/mv3/builds/requestly_v${VERSION}.crx" ]
+          node - <<'NODE'
+          const fs = require("fs");
+          const dist = "browser-extension/mv3/dist";
+          const sw = fs.readFileSync(`${dist}/serviceWorker.js`, "utf8");
+          if (!/APP_IN_EXTENSION:!0/.test(sw)) {
+            console.error("embedded build is missing APP_IN_EXTENSION:true");
+            process.exit(1);
+          }
+          const manifest = JSON.parse(fs.readFileSync(`${dist}/manifest.json`, "utf8"));
+          if (!manifest.options_ui || manifest.options_ui.page !== "index.html") {
+            console.error("embedded manifest options_ui.page is not index.html");
+            process.exit(1);
+          }
+          const html = fs.readFileSync(`${dist}/index.html`, "utf8");
+          if (!html.includes('src="/app-embedded.js"')) {
+            console.error("embedded index.html is missing app-embedded.js");
+            process.exit(1);
+          }
+          console.log("Embedded extension artifacts verified");
+          NODE
 
       - name: Create GitHub Release
         shell: bash
@@ -111,17 +98,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          shopt -s nullglob
-          ASSETS=(release-assets/*.zip)
-          if [ "${#ASSETS[@]}" -eq 0 ]; then
-            echo "::error::No release assets found"
+          VERSION="${{ steps.version.outputs.version }}"
+          ASSET="browser-extension/mv3/builds/requestly_v${VERSION}.crx"
+          if [ ! -f "$ASSET" ]; then
+            echo "::error::Missing release asset $ASSET"
             exit 1
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+            for asset in $(gh release view "$TAG" --json assets --jq '.assets[].name'); do
+              gh release delete-asset "$TAG" "$asset" --yes
+            done
+            gh release upload "$TAG" "$ASSET" --clobber
             gh release edit "$TAG" --notes-file release-notes.md
           else
-            gh release create "$TAG" "${ASSETS[@]}" --title "$TAG" --notes-file release-notes.md
+            gh release create "$TAG" "$ASSET" --title "$TAG" --notes-file release-notes.md
           fi
 
       - name: Commit changelog and version updates
@@ -140,7 +130,7 @@ jobs:
           git commit -m "docs(changelog): update for ${TAG}"
           DEFAULT_BRANCH="${{ github.event.repository.default_branch }}"
           git fetch origin "$DEFAULT_BRANCH"
-          if ! git rebase "origin/$DEFAULT_BRANCH"; then
+          if ! git rebase --autostash "origin/$DEFAULT_BRANCH"; then
             echo "::warning::Could not rebase onto origin/$DEFAULT_BRANCH; skipping changelog push"
             git rebase --abort || true
             exit 0

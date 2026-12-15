@@ -8,5 +8,6 @@
     "https://requestly.com"
   ],
   "LANDING_PAGE_BASE_URL": "https://beta.requestly.com",
+  "APP_IN_EXTENSION": false,
   "logLevel": "debug"
 }

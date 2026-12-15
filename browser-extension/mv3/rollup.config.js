@@ -4,7 +4,7 @@ import copy from "rollup-plugin-copy";
 import terser from "@rollup/plugin-terser";
 import nodeResolve from "@rollup/plugin-node-resolve";
 import { version } from "./package.json";
-import { browser, WEB_URL, OTHER_WEB_URLS } from "../config/dist/config.build.json";
+import { browser, WEB_URL, OTHER_WEB_URLS, APP_IN_EXTENSION } from "../config/dist/config.build.json";
 
 const OUTPUT_DIR = "dist";
 const isProductionBuildMode = process.env.BUILD_MODE === "production";
@@ -39,6 +39,10 @@ const processManifest = (content) => {
 
   contentScripts[0].matches = webURLPatterns;
   contentScripts[1].exclude_matches = webURLPatterns;
+
+  if (!APP_IN_EXTENSION) {
+    delete manifestJson.options_ui;
+  }
 
   if (!isProductionBuildMode) {
     manifestJson.commands = {
