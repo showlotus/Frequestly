@@ -18,46 +18,21 @@ If you're using Windows and encounter issues while cloning this repository (due 
 git config --system core.longpaths true
 ```
 
-## Offline Embedded Build (Recommended)
+## Offline Embedded Build
 
 Build the web app in embedded mode together with the browser extension (no local server required):
 
 ```sh
-bash offline/build-embedded.sh
+bash build.sh
 ```
 
 Then load `browser-extension/mv3/dist` in `chrome://extensions` with Developer mode enabled. Click **Open app** in the extension popup.
 
 See [offline/README.md](./offline/README.md) for the full build flow, usage, and known limitations.
 
-## Local Development Mode (Optional)
+## Release
 
-### Install
-
-```sh
-sh install.sh local
-```
-
-### Build
-
-```sh
-sh build.sh
-```
-
-### Test
-
-```sh
-sh test.sh
-```
-
-### Run the app from localhost
-
-```sh
-bash offline/build.sh
-bash offline/start.sh
-```
-
-Then open http://localhost:3000.
+Push a `v*` tag (for example `v26.12.15`) to trigger the GitHub Actions workflow, which builds the embedded extension as `requestly_v<version>.crx` and publishes it to a GitHub Release.
 
 ## Develop individual modules
 

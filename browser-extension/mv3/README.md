@@ -8,6 +8,16 @@ This is based on Chrome Manifest V3.
 npm install
 ```
 
+## Build
+
+The recommended way to build the self-contained embedded extension is from the repository root:
+
+```sh
+bash build.sh
+```
+
+The output is written to `browser-extension/mv3/dist`. Load it from [chrome://extensions](chrome://extensions) with Developer mode enabled and choose **Load unpacked**.
+
 ## Local development
 
 ### Configuration
@@ -22,11 +32,6 @@ BROWSER=chrome ENV=local npm run config
 npm run build
 ```
 
-### Load extension in Chrome
-
-- Open [chrome://extensions](chrome://extensions), enable Developer mode, and choose `Load unpacked`.
-- Select and upload `dist` folder
-
 ### Build in watch mode
 
 To build automatically on doing changes in source files (Watch mode):
@@ -37,14 +42,6 @@ npm run watch
 
 Open another terminal instance, navigate to `browser-extension/common` and run: `npm run watch`.
 
-## Release Process
+## Release
 
-### Beta deployment for Chrome:
-
-1. Run release script: `./release-extension.sh`
-2. Open `chrome://extensions` and disable installed Requestly extension(s)
-3. Drag newly generated zip file from `browser-extension/mv3/builds/chrome` to this page.
-4. Test Requestly rules.
-5. Delete the earliest build in `builds/chrome` directory. We want to keep only 3 previous builds.
-6. Upload the build to [Chrome Store](https://chrome.google.com/webstore/developer/dashboard).
-7. Commit the changes: `git add . && git commit -m "Requestly MV3 va.b.c released"`
+Releases are published by pushing a version tag (for example `v26.12.15`). The GitHub Actions workflow builds the embedded extension and publishes `requestly_v<version>.crx` to the GitHub Release.

@@ -8,38 +8,21 @@ This sub-project consists of following components:
 
 ## Install
 
-To install all components:
+To install all components, run the repository root install script:
 
 ```sh
-./install.sh
+sh install.sh
 ```
 
 ## Build
 
-To build all components:
+Build the self-contained embedded extension from the repository root:
 
 ```sh
-./build.sh
-```
-By default, this builds the components for local environment.
-
-### For beta environment
-
-```sh
-./build.sh beta
+bash build.sh
 ```
 
-### For production environment
-
-```sh
-./build.sh prod
-```
-
-## Test
-
-```sh
-./test.sh
-```
+The output is written to `browser-extension/mv3/dist`.
 
 ## Run
 

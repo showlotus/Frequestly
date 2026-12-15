@@ -16,13 +16,7 @@ npm install
 ## Build
 
 ```sh
-sh build.sh
-```
-
-## Run
-
-```sh
-sh build-and-run.sh
+npm run build
 ```
 
 ## Unit Testing

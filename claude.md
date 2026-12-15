@@ -40,10 +40,8 @@ The extension shares the rule processor from `common/rule-processor`.
 
 ## `offline/` - Offline Embedded Build
 Build scripts for running the full app inside the browser extension without a local server or hosted backend:
-- `offline/build-embedded.sh` - builds shared packages, the app in embedded mode, and the extension, then copies the app into the extension `dist`
+- `build.sh` (repository root) - the single build script; builds shared packages, the app in embedded mode, and the extension, then copies the app into the extension `dist`
 - `offline/prepare-extension-app.mjs` - injects the embedded bridge and cleans the extension HTML
-- `offline/build.sh` / `offline/start.sh` - optional localhost development mode
-- `offline/serve.mjs` - static fallback server for local development
 
 The embedded mode is controlled by `APP_IN_EXTENSION` in the extension config (`browser-extension/config/configs/env/embedded.json`) and `VITE_APP_IN_EXTENSION=true` in `app/.env.embedded`. See `offline/README.md` for the full workflow.
 

@@ -19,7 +19,7 @@ Requestly is an open-source HTTP interception and traffic debugging tool. This r
 ## Offline Embedded Build (Recommended)
 
 ```bash
-bash offline/build-embedded.sh
+bash build.sh
 ```
 
 The script builds the web app in embedded mode, builds the browser extension, and copies the app into the extension `dist` directory. The first run requires network access to install dependencies.
@@ -29,17 +29,6 @@ The script builds the web app in embedded mode, builds the browser extension, an
 3. Click **Open app** in the extension popup (or open the extension options page).
 
 The app then runs from `chrome-extension://<extension-id>/index.html` with no local server required. See [offline/README.md](./offline/README.md) for details, known limitations, and the verification checklist.
-
-## Local Development Mode (Optional)
-
-To develop with the app served from localhost:
-
-```bash
-bash offline/build.sh
-bash offline/start.sh
-```
-
-Then load `browser-extension/mv3/dist` and open http://localhost:3000. See [getting-started.md](./getting-started.md) for module-level setup instructions.
 
 ## Project Structure
 

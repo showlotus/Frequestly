@@ -23,8 +23,7 @@
     "build": "npm run build:common && npm run build:current",
     "build:current": "rm -rf dist && rollup -c",
     "build:common": "cd ../common && npm run build && cd ../sessionbear",
-    "watch": "rm -rf dist && rollup -cw",
-    "release": "BUILD_MODE='production' npm run build && node scripts/createZip"
+    "watch": "rm -rf dist && rollup -cw"
   },
   "devDependencies": {
     "@requestly/web-sdk": "0.14.3",

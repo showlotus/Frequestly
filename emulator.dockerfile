@@ -6,8 +6,8 @@ COPY . .
 
 # Install project deps
 RUN  ./install.sh
-# Build project and sub modules(like extension)
-RUN  ./build.sh local
+# Build the self-contained embedded extension
+RUN  ./build.sh
 
 EXPOSE 3000
 

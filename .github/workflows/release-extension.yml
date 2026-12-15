@@ -62,7 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf browser-extension/mv3/builds
-          bash offline/build-embedded.sh
+          bash build.sh
           (cd browser-extension/mv3 && node scripts/createCrx.js)
 
       - name: Verify extension artifacts

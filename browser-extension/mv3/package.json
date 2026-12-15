@@ -32,10 +32,7 @@
     "watch": "rm -rf dist && rollup -cw",
     "start:firefox": "web-ext run -s dist",
     "test": "playwright test",
-    "pretest": "npm run build",
-    "release": "sh scripts/release-extension.sh",
-    "prerelease": "sh ../install.sh",
-    "release:firefox": "sh scripts/release-firefox-extension.sh"
+    "pretest": "npm run build"
   },
   "devDependencies": {
     "@playwright/test": "^1.44.1",

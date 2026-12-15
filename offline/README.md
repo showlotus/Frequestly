@@ -11,14 +11,14 @@ chrome-extension://<extension-id>/index.html#/rules/my-rules
 | 路径 | 说明 |
 |---|---|
 | `browser-extension/mv3/dist` | 自包含扩展（含 app 与规则配置页） |
-| `offline/build-embedded.sh` | 自包含构建脚本 |
+| `build.sh` | 根目录唯一的自包含构建脚本 |
 | `offline/prepare-extension-app.mjs` | 复制 app 产物、注入 bridge、清理 HTML |
 | `app/build` | Web app 构建产物（构建中间产物） |
 
 ## 构建
 
 ```bash
-bash offline/build-embedded.sh
+bash build.sh
 ```
 
 首次构建需要网络（`npm install`）。
@@ -74,14 +74,3 @@ bash offline/build-embedded.sh
 - Stripe 结账与 Google 登录脚本在扩展页不可用（CSP），定价 UI 保留但不可付款
 - MV3 响应改写只覆盖页面 `fetch`/`XHR`，覆盖不到静态子资源与页面导航
 - 完整 app 打进扩展后解压体积约 79MB
-
-## 本地开发模式（可选）
-
-仍然保留原来的本地服务开发方式：
-
-```bash
-bash offline/build.sh
-bash offline/start.sh
-```
-
-然后加载同一扩展 `dist`，打开 `http://localhost:3000`。该模式只用于开发调试，日常使用走上面的 embedded 方式即可。
