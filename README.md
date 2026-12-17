@@ -1,6 +1,8 @@
 # Requestly HTTP Interceptor (Fork)
 
-Requestly is an open-source HTTP interception and traffic debugging tool. This repository is a fork of [requestly/requestly](https://github.com/requestly/requestly) focused on running the full app embedded inside the browser extension without a local server or hosted backend.
+**Offline, self-contained Requestly browser extension: the full HTTP interception and debugging UI embedded inside the extension, with no local server or hosted backend required.**
+
+Requestly is an open-source HTTP interception and traffic debugging tool. This repository is a fork of [requestly/requestly](https://github.com/requestly/requestly) focused on running the full app embedded inside the browser extension without a local server or hosted backend. Rules are stored locally in `chrome.storage`.
 
 ## Contents
 
