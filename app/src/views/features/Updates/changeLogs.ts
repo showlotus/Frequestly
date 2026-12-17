@@ -9,6 +9,10 @@ const changeLogs: VersionedChangeLogs[] = [
     logs: [],
   },
   {
+    version: "26.12.18",
+    logs: ["feat(release): publish unpacked zip alongside crx"],
+  },
+  {
     version: "26.12.17",
     logs: [
       "feat: Implement local session management and UI updates for extension mode",
