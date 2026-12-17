@@ -15,6 +15,13 @@
     "header header"
     "sidebar main"
     "footer footer";
+
+  &.app-dashboard-layout-extension {
+    grid-template-rows: 1fr fit-content(var(--app-footer-height));
+    grid-template-areas:
+      "sidebar main"
+      "footer footer";
+  }
 }
 
 .app-layout.app-dashboard-layout {

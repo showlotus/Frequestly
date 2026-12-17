@@ -6,15 +6,19 @@ import { clientStorageService } from "services/clientStorageService";
 import { getAppMode } from "store/selectors";
 import { globalActions } from "store/slices/global/slice";
 import { isFeatureCompatible } from "utils/CompatibilityUtils";
+import { isExtensionPage } from "utils/AppUtils";
 
 export const useInitPopupConfig = () => {
   const dispatch = useDispatch();
   const appMode = useSelector(getAppMode);
 
+  const isExtension = isExtensionPage();
   const isSessionReplayEnabled = useFeatureValue("is_session_replay_enabled", false);
-  const shouldSetDefaultConfig = useMemo(() => isSessionReplayEnabled && isFeatureCompatible(FEATURES.POPUP_CONFIG), [
-    isSessionReplayEnabled,
-  ]);
+  const isSessionReplayEnabledByDefault = isExtension || isSessionReplayEnabled;
+  const shouldSetDefaultConfig = useMemo(
+    () => isSessionReplayEnabledByDefault && isFeatureCompatible(FEATURES.POPUP_CONFIG),
+    [isSessionReplayEnabledByDefault]
+  );
 
   const fetchConfig = useCallback(async () => {
     const popupConfig = await clientStorageService.getStorageObject("popup_config");
@@ -30,7 +34,7 @@ export const useInitPopupConfig = () => {
 
     if (shouldSetDefaultConfig) {
       const defaultConfig = {
-        session_replay: isSessionReplayEnabled ?? false,
+        session_replay: isExtension ? true : isSessionReplayEnabled ?? false,
       };
 
       await clientStorageService.saveStorageObject({
@@ -38,7 +42,7 @@ export const useInitPopupConfig = () => {
       });
       dispatch(globalActions.updatePopupConfig(defaultConfig));
     }
-  }, [dispatch, fetchConfig, isSessionReplayEnabled, shouldSetDefaultConfig]);
+  }, [dispatch, fetchConfig, isExtension, isSessionReplayEnabled, shouldSetDefaultConfig]);
 
   useEffect(() => {
     if (appMode !== "EXTENSION") {

@@ -52,7 +52,11 @@
     "128": "resources/images/128x128.png"
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; script-src-elem 'self'; object-src 'self'"
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; script-src-elem 'self'; object-src 'self'",
+    "sandbox": "sandbox allow-scripts; script-src 'self' 'unsafe-eval' 'unsafe-inline'; object-src 'self';"
+  },
+  "sandbox": {
+    "pages": ["sandbox.html"]
   },
   "declarative_net_request": {
     "rule_resources": [

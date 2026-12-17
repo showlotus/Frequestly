@@ -25,7 +25,7 @@ import { submitAttrUtil } from "utils/AnalyticsUtils";
 import { downloadSessionFile } from "features/sessionBook/utils/sessionFile";
 import { SOURCE } from "modules/analytics/events/common/constants";
 import Logger from "lib/logger";
-import { isAppOpenedInIframe } from "utils/AppUtils";
+import { isAppOpenedInIframe, isExtensionPage } from "utils/AppUtils";
 import PATHS from "config/constants/sub/paths";
 import "./sessionConfigPopup.scss";
 
@@ -49,13 +49,16 @@ export const SessionConfigPopup: React.FC<Props> = ({ onClose, onSaveClick, sour
   const sessionAttributes = useSelector(getSessionRecordingAttributes);
   const appMode = useSelector(getAppMode);
   const trimmedSessionData = useSelector(getTrimmedSessionData);
-  const { saveDraftSession } = useSaveDraftSession();
-
-  const [isSaving, setIsSaving] = useState(false);
-  const [sessionSaveMode, setSessionSaveMode] = useState<SessionSaveMode>(SessionSaveMode.ONLINE);
-  const [includedDebugInfo, setIncludedDebugInfo] = useState<CheckboxValueType[]>(defaultDebugInfo);
+  const { saveDraftSession, saveDraftSessionLocally } = useSaveDraftSession();
   const isDraftSession =
     pathname.includes(PATHS.SESSIONS.DRAFT.INDEX) || appMode === GLOBAL_CONSTANTS.APP_MODES.DESKTOP;
+  const isLocalDraftMode = isExtensionPage() && isDraftSession;
+
+  const [isSaving, setIsSaving] = useState(false);
+  const [sessionSaveMode, setSessionSaveMode] = useState<SessionSaveMode>(
+    isLocalDraftMode ? SessionSaveMode.LOCAL : SessionSaveMode.ONLINE
+  );
+  const [includedDebugInfo, setIncludedDebugInfo] = useState<CheckboxValueType[]>(defaultDebugInfo);
 
   const isOpenedInIframe = useMemo(() => pathname.includes("iframe") && isAppOpenedInIframe(), [pathname]);
 
@@ -144,6 +147,30 @@ export const SessionConfigPopup: React.FC<Props> = ({ onClose, onSaveClick, sour
     ]
   );
 
+  const handleSaveDraftSessionLocally = useCallback(
+    (e: React.MouseEvent) => {
+      if (isSaving) {
+        return;
+      }
+
+      if (!sessionRecordingMetadata?.name) {
+        toast.error("Name is required to save the recording.");
+        return;
+      }
+
+      setIsSaving(true);
+      onSaveClick?.();
+      saveDraftSessionLocally(includedDebugInfo as DebugInfo[], source)
+        .catch((err: unknown) => {
+          Logger.log("Failed to save draft session locally", err);
+        })
+        .finally(() => {
+          setIsSaving(false);
+        });
+    },
+    [isSaving, sessionRecordingMetadata, onSaveClick, includedDebugInfo, saveDraftSessionLocally, source]
+  );
+
   const handleDownloadFileClick = useCallback(
     (e: React.MouseEvent) => {
       setIsSaving(true);
@@ -190,7 +217,7 @@ export const SessionConfigPopup: React.FC<Props> = ({ onClose, onSaveClick, sour
         </Button>
       </Row>
       <div className="config-container">
-        {isDraftSession && (
+        {isDraftSession && !isLocalDraftMode && (
           <div>
             <div className="config-label">Mode of saving the session</div>
             <Radio.Group
@@ -230,12 +257,18 @@ export const SessionConfigPopup: React.FC<Props> = ({ onClose, onSaveClick, sour
           className="ml-auto"
           loading={isSaving}
           onClick={
-            isDraftSession && sessionSaveMode === SessionSaveMode.ONLINE
+            isLocalDraftMode
+              ? handleSaveDraftSessionLocally
+              : isDraftSession && sessionSaveMode === SessionSaveMode.ONLINE
               ? handleSaveDraftSession
               : handleDownloadFileClick
           }
         >
-          {isDraftSession && sessionSaveMode === SessionSaveMode.ONLINE ? "Generate link" : "Download"}
+          {isLocalDraftMode
+            ? "Save & Download"
+            : isDraftSession && sessionSaveMode === SessionSaveMode.ONLINE
+            ? "Generate link"
+            : "Download"}
         </Button>
       </Row>
     </div>

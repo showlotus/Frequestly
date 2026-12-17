@@ -7,10 +7,16 @@ import {
   trackSessionRecordingNameUpdated,
 } from "features/sessionBook/analytics";
 import { toast } from "utils/Toast";
+import { isExtensionPage } from "utils/AppUtils";
+import { updateLocalSessionMetadata } from "features/sessionBook/utils/localSessions";
 
 export const updateSessionDescription = async (userId: string, id: string, description: string) => {
   try {
-    await updateSessionRecordingProperties(userId, id, { description });
+    if (isExtensionPage()) {
+      await updateLocalSessionMetadata(id, { description });
+    } else {
+      await updateSessionRecordingProperties(userId, id, { description });
+    }
     toast.success("Updated description for the recording");
     trackSessionRecordingDescriptionUpdated();
   } catch (error) {
@@ -20,7 +26,11 @@ export const updateSessionDescription = async (userId: string, id: string, descr
 };
 export const updateSessionName = async (userId: string, id: string, name: string) => {
   try {
-    await updateSessionRecordingProperties(userId, id, { name });
+    if (isExtensionPage()) {
+      await updateLocalSessionMetadata(id, { name });
+    } else {
+      await updateSessionRecordingProperties(userId, id, { name });
+    }
     toast.success("Session name updated successfully");
     trackSessionRecordingNameUpdated();
   } catch (error) {

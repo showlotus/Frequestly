@@ -35,7 +35,7 @@ export const DraftSessionScreen: React.FC<DraftSessionViewerProps> = ({ desktopM
   const dispatch = useDispatch();
   const location = useLocation();
   const [isLoading, setIsLoading] = useState(true);
-  const [loadingError, setLoadingError] = useState(null);
+  const [loadingError, setLoadingError] = useState<string | null>(null);
   const metadata = useSelector(getSessionRecordingMetaData);
   const { isPreLoaderRemoved } = usePreLoadRemover();
 
@@ -153,8 +153,10 @@ export const DraftSessionScreen: React.FC<DraftSessionViewerProps> = ({ desktopM
               } else {
                 populateSessionDataInStore(payload);
               }
-              setIsLoading(false);
+            } else {
+              setLoadingError("Recorded session is unavailable. The recorded tab may have been closed.");
             }
+            setIsLoading(false);
           })
           .catch((error) => {
             Logger.log("Error while fetching tab session", error);
@@ -189,7 +191,7 @@ export const DraftSessionScreen: React.FC<DraftSessionViewerProps> = ({ desktopM
   }
 
   if (loadingError) {
-    <PageError error="Session Replay Loading Error" />;
+    return <PageError error={loadingError || "Session Replay Loading Error"} />;
   }
 
   return <DraftSessionViewer isDesktopMode={desktopMode} />;

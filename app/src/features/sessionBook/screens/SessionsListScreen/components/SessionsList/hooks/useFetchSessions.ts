@@ -21,7 +21,7 @@ import { getActiveWorkspaceId } from "store/slices/workspaces/selectors";
 const pageSize = 15;
 // let unsubscribeListener: any;
 
-export const useFetchSessions = (forceRender: boolean) => {
+export const useFetchSessions = (forceRender: boolean, enabled = true) => {
   const user = useSelector(getUserAuthDetails);
   const activeWorkspaceId = useSelector(getActiveWorkspaceId);
   const hasUserChanged = useHasChanged(user?.details?.profile?.uid);
@@ -94,6 +94,11 @@ export const useFetchSessions = (forceRender: boolean) => {
   const stableFetchSessions = useCallback(fetchRecordings, [user?.details?.profile?.uid, activeWorkspaceId]);
 
   useEffect(() => {
+    if (!enabled) {
+      setIsSessionsListLoading(false);
+      return;
+    }
+
     if (user?.details?.profile?.uid) {
       // if (hasUserChanged) {
       //   setSessions([]);
@@ -103,7 +108,7 @@ export const useFetchSessions = (forceRender: boolean) => {
       stableFetchSessions();
       // }
     }
-  }, [hasUserChanged, activeWorkspaceId, stableFetchSessions, user?.details?.profile?.uid, forceRender]);
+  }, [enabled, hasUserChanged, activeWorkspaceId, stableFetchSessions, user?.details?.profile?.uid, forceRender]);
 
   return {
     sessions,

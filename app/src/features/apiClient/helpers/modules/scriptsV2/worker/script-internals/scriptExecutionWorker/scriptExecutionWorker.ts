@@ -101,4 +101,9 @@ export class ScriptExecutionWorker implements ScriptExecutionWorkerInterface {
   }
 }
 
-expose(new ScriptExecutionWorker());
+const isDedicatedWorkerContext =
+  typeof (globalThis as any).document === "undefined" && typeof (globalThis as any).importScripts === "function";
+
+if (isDedicatedWorkerContext) {
+  expose(new ScriptExecutionWorker());
+}

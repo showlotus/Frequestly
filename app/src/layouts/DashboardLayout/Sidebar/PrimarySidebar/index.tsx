@@ -12,6 +12,7 @@ import { SidebarToggleButton } from "componentsV2/SecondarySidebar/components/Si
 import APP_CONSTANTS from "config/constants";
 import { useCheckLocalSyncSupport } from "features/apiClient/helpers/modules/sync/useCheckLocalSyncSupport";
 import { isSafariBrowser, isSafariExtension } from "actions/ExtensionActions";
+import { isExtensionPage } from "utils/AppUtils";
 import { SafariComingSoonTooltip } from "componentsV2/SafariExtension/SafariComingSoonTooltip";
 import { RQTooltip } from "lib/design-system-v2/components";
 import HomeIcon from "/assets/media/common/feature_home.svg";
@@ -20,6 +21,7 @@ import RulesIcon from "/assets/media/common/feature_rules.svg";
 import ApiIcon from "/assets/media/common/feature_apis.svg";
 import FilesIcon from "/assets/media/common/feature_files.svg";
 import SessionsIcon from "/assets/media/common/feature_sessions.svg";
+import SettingsIcon from "assets/icons/settings.svg?react";
 
 import "./PrimarySidebar.css";
 
@@ -57,10 +59,12 @@ export const PrimarySidebar: React.FC = () => {
   const appMode = useSelector(getAppMode);
   const isSecondarySidebarCollapsed = useSelector(getIsSecondarySidebarCollapsed);
   const isLocalSyncEnabled = useCheckLocalSyncSupport();
+  const isExtension = isExtensionPage();
 
   const isSecondarySidebarToggleAllowed = [
     APP_CONSTANTS.PATHS.RULES.INDEX,
     APP_CONSTANTS.PATHS.MOCK_SERVER.INDEX,
+    APP_CONSTANTS.PATHS.SETTINGS.RELATIVE,
   ].some((path) => pathname.includes(path));
 
   const sidebarItems = useMemo(() => {
@@ -167,6 +171,18 @@ export const PrimarySidebar: React.FC = () => {
       <ul>
         {isLocalSyncEnabled ? renderSidebarItems(LocalWorkspaceSidebarOrder) : renderSidebarItems(defaultSidebarOrder)}
       </ul>
+      {isExtension && (
+        <ul className="primary-sidebar-settings-list">
+          <li>
+            <PrimarySidebarLink
+              title="Settings"
+              path={PATHS.SETTINGS.GLOBAL_SETTINGS.RELATIVE}
+              activePathPrefix={PATHS.SETTINGS.RELATIVE}
+              icon={<SettingsIcon />}
+            />
+          </li>
+        </ul>
+      )}
     </div>
   );
 };

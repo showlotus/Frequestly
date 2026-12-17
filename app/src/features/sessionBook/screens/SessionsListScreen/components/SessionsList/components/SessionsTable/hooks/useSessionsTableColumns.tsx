@@ -22,6 +22,7 @@ interface SessionsTableColumnsProps {
   handleUpdateSelectedRowVisibility: (visibility: string) => void;
   handleShareModalVisibiliity: (isVisible: boolean) => void;
   handleForceRender: () => void;
+  isLocalSessionsMode?: boolean;
 }
 
 export const useSessionsTableColumns = ({
@@ -29,6 +30,7 @@ export const useSessionsTableColumns = ({
   handleUpdateSelectedRowVisibility,
   handleShareModalVisibiliity,
   handleForceRender,
+  isLocalSessionsMode = false,
 }: SessionsTableColumnsProps) => {
   const isSharedWorkspaceMode = useSelector(isActiveWorkspaceShared);
   const { handleDeleteSessionAction } = useSessionsActionContext();
@@ -118,17 +120,19 @@ export const useSessionsTableColumns = ({
         return (
           <RoleBasedComponent resource="session_recording" permission="delete">
             <div className="sessions-table-actions">
-              <Tooltip title="Share with your Teammates">
-                <RQButton
-                  icon={<ShareAltOutlined />}
-                  iconOnly
-                  onClick={() => {
-                    handleUpdateSharingRecordId(id);
-                    handleUpdateSelectedRowVisibility(record.visibility);
-                    handleShareModalVisibiliity(true);
-                  }}
-                />
-              </Tooltip>
+              {!isLocalSessionsMode && (
+                <Tooltip title="Share with your Teammates">
+                  <RQButton
+                    icon={<ShareAltOutlined />}
+                    iconOnly
+                    onClick={() => {
+                      handleUpdateSharingRecordId(id);
+                      handleUpdateSelectedRowVisibility(record.visibility);
+                      handleShareModalVisibiliity(true);
+                    }}
+                  />
+                </Tooltip>
+              )}
 
               <Tooltip title="Delete">
                 <RQButton

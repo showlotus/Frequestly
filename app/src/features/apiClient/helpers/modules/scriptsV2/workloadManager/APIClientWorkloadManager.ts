@@ -1,14 +1,18 @@
 import { WorkerPool } from "modules/webWorkers/workerPool";
 import { RQScriptWebWorker } from "../worker/implementation/RQScriptWebWorker";
+import { RQScriptSandboxWorker } from "../worker/implementation/RQScriptSandboxWorker";
+import { RQWorker } from "../worker/interface/RQWorker";
+import { isExtensionPage } from "utils/AppUtils";
 import { ScriptWorkload, WorkErrorType, WorkResult, WorkResultType } from "./workLoadTypes";
 import { buildAbortErrorObject, TaskAbortedError } from "modules/errors";
 import { UserAbortError } from "features/apiClient/errors/UserAbortError/UserAbortError";
 import { AbortReason } from "features/apiClient/types";
 
 export class APIClientWorkloadManager {
-  private workerPool: WorkerPool<RQScriptWebWorker>;
+  private workerPool: WorkerPool<RQWorker>;
   constructor() {
-    this.workerPool = new WorkerPool<RQScriptWebWorker>(RQScriptWebWorker);
+    const WorkerImplementation = isExtensionPage() ? RQScriptSandboxWorker : RQScriptWebWorker;
+    this.workerPool = new WorkerPool<RQWorker>(WorkerImplementation as new () => RQWorker);
   }
 
   async execute(workload: ScriptWorkload, abortSignal: AbortSignal): Promise<WorkResult> {

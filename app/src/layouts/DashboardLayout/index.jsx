@@ -14,7 +14,7 @@ import DashboardContent from "./DashboardContent";
 import { Sidebar } from "./Sidebar";
 // import { useGoogleOneTapLogin } from "hooks/useGoogleOneTapLogin";
 import { removeElement } from "utils/domUtils";
-import { isAppOpenedInIframe, isDesktopMode } from "utils/AppUtils";
+import { isAppOpenedInIframe, isDesktopMode, isExtensionPage } from "utils/AppUtils";
 import { AppNotificationBanner } from "../../componentsV2/AppNotificationBanner";
 import { httpsCallable, getFunctions } from "firebase/functions";
 import { globalActions } from "store/slices/global/slice";
@@ -41,6 +41,7 @@ const DashboardLayout = () => {
   const { pathname } = location;
   // const { initializeOneTap, promptOneTap, shouldShowOneTapPrompt } = useGoogleOneTapLogin();
   const user = useSelector(getUserAuthDetails);
+  const isExtension = isExtensionPage();
   const { isDesktopAppConnected } = useDesktopAppConnection();
   const { role } = useCurrentWorkspaceUserRole();
   const isReadRole = role === TeamRole.read;
@@ -60,15 +61,16 @@ const DashboardLayout = () => {
         isPricingPage(pathname) ||
         isGoodbyePage(pathname) ||
         isInvitePage(pathname) ||
-        isSettingsPage(pathname) ||
+        (isSettingsPage(pathname) && !isExtension) ||
         isGithubStudentPackPage(pathname)
       ),
-    [pathname]
+    [pathname, isExtension]
   );
 
   const isAppHeaderVisible = useMemo(() => {
+    if (isExtension) return false;
     return !(isPricingPage(pathname) || isGoodbyePage(pathname) || isInvitePage(pathname) || isSettingsPage(pathname));
-  }, [pathname]);
+  }, [pathname, isExtension]);
 
   const getEnterpriseAdminDetails = useMemo(() => httpsCallable(getFunctions(), "getEnterpriseAdminDetails"), []);
   const shouldShowDesktopAppConnectedScreen = useMemo(() => {
@@ -101,7 +103,11 @@ const DashboardLayout = () => {
       <AppNotificationBanner />
       <PlanExpiredBanner />
 
-      <div className={`app-layout app-dashboard-layout  ${isReadRole ? "read-role" : ""}`}>
+      <div
+        className={`app-layout app-dashboard-layout  ${isReadRole ? "read-role" : ""} ${
+          isExtension ? "app-dashboard-layout-extension" : ""
+        }`}
+      >
         {isAppHeaderVisible && (
           <div
             className={`app-header ${

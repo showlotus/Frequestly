@@ -300,12 +300,7 @@
   margin-bottom: 4px;
 }
 
-.popup-footer {
-  padding-inline: 1rem;
-  padding-bottom: var(--space-4, 8px);
-}
-
-.popup-footer .extension-version {
+.extension-version {
   font-size: 11px;
   color: var(--neutrals-gray-400);
 }

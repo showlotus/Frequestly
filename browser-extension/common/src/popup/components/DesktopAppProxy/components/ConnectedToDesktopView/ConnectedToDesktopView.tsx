@@ -4,6 +4,7 @@ import ConnectedToDesktopIcon from "../../../../../../resources/icons/connectedT
 import "./connectedToDesktopView.scss";
 import { EXTENSION_MESSAGES } from "../../../../../constants";
 import { safeSendRuntimeMessage } from "../../../../../runtime";
+import { getExtensionVersion } from "../../../../utils";
 
 interface ConnectedToDesktopViewProps {
   onDisconnectClick: () => void;
@@ -24,6 +25,7 @@ export const ConnectedToDesktopView = ({ onDisconnectClick }: ConnectedToDesktop
       <Button danger type="primary" onClick={handleDisconnectFromDesktopApp}>
         Disconnect desktop app
       </Button>
+      <div className="extension-version">v{getExtensionVersion()}</div>
     </div>
   );
 };

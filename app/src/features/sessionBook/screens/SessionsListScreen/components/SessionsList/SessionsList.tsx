@@ -12,6 +12,8 @@ import ShareRecordingModal from "views/features/sessions/ShareRecordingModal";
 import { isActiveWorkspaceShared } from "store/slices/workspaces/selectors";
 import { RBACEmptyState, RoleBasedComponent } from "features/rbac";
 import { SessionBookDeprecationBanner } from "features/sessionBook/components/SessionBookDeprecationBanner";
+import { useFetchLocalSessions } from "./hooks/useFetchLocalSessions";
+import { isExtensionPage } from "utils/AppUtils";
 
 export const SessionsList = () => {
   const isSharedWorkspaceMode = useSelector(isActiveWorkspaceShared);
@@ -26,7 +28,17 @@ export const SessionsList = () => {
     setForceRender((prev) => !prev);
   }, []);
 
-  const { sessions, isSessionsListLoading } = useFetchSessions(forceRender);
+  const isLocalMode = isExtensionPage();
+  const { sessions: cloudSessions, isSessionsListLoading: isCloudSessionsListLoading } = useFetchSessions(
+    forceRender,
+    !isLocalMode
+  );
+  const { sessions: localSessions, isSessionsListLoading: isLocalSessionsListLoading } = useFetchLocalSessions(
+    forceRender,
+    isLocalMode
+  );
+  const sessions = isLocalMode ? localSessions : cloudSessions;
+  const isSessionsListLoading = isLocalMode ? isLocalSessionsListLoading : isCloudSessionsListLoading;
 
   const handleShareModalVisibiliity = useCallback((isVisible: boolean) => {
     setIsShareModalVisible(isVisible);
@@ -41,7 +53,7 @@ export const SessionsList = () => {
   }, []);
 
   const searchedSessions = useMemo(
-    () => sessions.filter((session) => session.name.toLowerCase().includes(searchValue.toLowerCase())),
+    () => sessions.filter((session) => (session.name ?? "").toLowerCase().includes(searchValue.toLowerCase())),
     [sessions, searchValue]
   );
 
@@ -53,6 +65,39 @@ export const SessionsList = () => {
 
   if (isSessionsListLoading) {
     return <PageLoader message="Loading sessions..." />;
+  }
+
+  if (isLocalMode) {
+    if (sessions.length) {
+      return (
+        <>
+          <SessionsListContentHeader searchValue={searchValue} handleSearchValueUpdate={setSearchValue} />
+          <SessionsTable
+            sessions={searchedSessions}
+            handleForceRender={_forceRender}
+            handleUpdateSharingRecordId={handleUpdateSharingRecordId}
+            handleShareModalVisibiliity={handleShareModalVisibiliity}
+            handleUpdateSelectedRowVisibility={handleUpdateSelectedRowVisibility}
+            isLocalSessionsMode={true}
+          />
+        </>
+      );
+    }
+
+    return (
+      <RoleBasedComponent
+        resource="session_recording"
+        permission="create"
+        fallback={
+          <RBACEmptyState
+            title="No sessions created yet."
+            description="As a viewer, you will be able to view sessions once someone from your team creates them. You can contact your workspace admin to update your role."
+          />
+        }
+      >
+        <SessionsOnboardingView />
+      </RoleBasedComponent>
+    );
   }
 
   if (user.loggedIn && sessions.length) {

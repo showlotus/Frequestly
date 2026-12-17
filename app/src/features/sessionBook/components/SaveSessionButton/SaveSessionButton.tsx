@@ -21,7 +21,7 @@ import Logger from "lib/logger";
 import { SOURCE } from "modules/analytics/events/common/constants";
 import APP_CONSTANTS from "config/constants";
 import { useSaveDraftSession } from "features/sessionBook/screens/DraftSessionScreen/hooks/useSaveDraftSession";
-import { isAppOpenedInIframe } from "utils/AppUtils";
+import { isAppOpenedInIframe, isExtensionPage } from "utils/AppUtils";
 import { globalActions } from "store/slices/global/slice";
 import { Conditional } from "components/common/Conditional";
 import "./saveSessionButton.scss";
@@ -51,7 +51,8 @@ export const SaveSessionButton: React.FC<SaveSessionButtonProps> = ({ disabled, 
   const debugInfoToBeIncluded: CheckboxValueType[] = [DebugInfo.INCLUDE_NETWORK_LOGS, DebugInfo.INCLUDE_CONSOLE_LOGS];
   const [isLoading, setIsLoading] = useState(false);
 
-  const { saveDraftSession } = useSaveDraftSession();
+  const { saveDraftSession, saveDraftSessionLocally } = useSaveDraftSession();
+  const isLocalDraftMode = isExtensionPage() && isDraftSession;
 
   const handleSessionDownload = () => {
     const recordingOptions = getRecordingOptionsToSave(debugInfoToBeIncluded);
@@ -70,6 +71,30 @@ export const SaveSessionButton: React.FC<SaveSessionButtonProps> = ({ disabled, 
   };
 
   const handleSaveSession = useCallback(() => {
+    if (isLocalDraftMode) {
+      if (!sessionRecordingMetadata?.name) {
+        toast.error("Name is required to save the recording.");
+        return;
+      }
+      if (isLoading) {
+        return;
+      }
+      onSaveClick?.();
+      setIsLoading(true);
+      saveDraftSessionLocally(
+        [DebugInfo.INCLUDE_NETWORK_LOGS, DebugInfo.INCLUDE_CONSOLE_LOGS],
+        SOURCE.SAVE_DRAFT_SESSION
+      )
+        .catch((err) => {
+          Logger.log("Error while saving draft session locally", err);
+          toast.error("Failed to save session locally");
+        })
+        .finally(() => {
+          setIsLoading(false);
+        });
+      return;
+    }
+
     if (!user?.loggedIn) {
       dispatch(
         globalActions.toggleActiveModal({
@@ -103,7 +128,17 @@ export const SaveSessionButton: React.FC<SaveSessionButtonProps> = ({ disabled, 
       .finally(() => {
         setIsLoading(false);
       });
-  }, [saveDraftSession, user?.loggedIn, dispatch, sessionRecordingMetadata, onSaveClick, isOpenedInIframe]);
+  }, [
+    isLocalDraftMode,
+    isLoading,
+    saveDraftSessionLocally,
+    saveDraftSession,
+    user?.loggedIn,
+    dispatch,
+    sessionRecordingMetadata,
+    onSaveClick,
+    isOpenedInIframe,
+  ]);
 
   return (
     <div className="save-session-btn-container">

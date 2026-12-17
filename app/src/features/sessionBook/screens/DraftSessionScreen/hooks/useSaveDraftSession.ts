@@ -14,6 +14,8 @@ import {
 import { sessionRecordingActions } from "store/features/session-recording/slice";
 import { saveRecording } from "backend/sessionRecording/saveRecording";
 import { compressEvents, getSessionEventsToSave } from "features/sessionBook/utils/sessionEvents";
+import { downloadSessionFile } from "features/sessionBook/utils/sessionFile";
+import { saveLocalSession } from "features/sessionBook/utils/localSessions";
 import { trackDraftSessionSaved, trackDraftSessionSaveFailed } from "features/sessionBook/analytics";
 import { toast } from "utils/Toast";
 import { DebugInfo, SessionSaveMode } from "features/sessionBook/types";
@@ -123,7 +125,60 @@ export const useSaveDraftSession = () => {
     ]
   );
 
+  const saveDraftSessionLocally = useCallback(
+    async (recordingOptions: DebugInfo[], source: string, downloadFile = true) => {
+      if (!sessionRecordingMetadata?.name) {
+        toast.error("Name is required to save the recording.");
+        return null;
+      }
+
+      const sessionEventsToSave = trimmedSessionData?.events ?? sessionEvents;
+      if (!sessionEventsToSave) {
+        toast.error("No session events available to save.");
+        return null;
+      }
+
+      const attributes = {
+        ...sessionAttributes,
+        duration: trimmedSessionData?.duration ?? sessionAttributes?.duration,
+      };
+      const sessionMetadata = { ...sessionRecordingMetadata, sessionAttributes: attributes };
+      const recordingOptionsToSave = getRecordingOptionsToSave(recordingOptions);
+      const downloadPromise = downloadFile
+        ? downloadSessionFile(sessionEventsToSave, sessionMetadata, recordingOptionsToSave)
+        : Promise.resolve();
+
+      const [savedMetadata] = await Promise.all([
+        saveLocalSession(sessionMetadata, sessionEventsToSave, recordingOptionsToSave),
+        downloadPromise,
+      ]);
+
+      toast.success(downloadFile ? "Recording saved locally and downloaded successfully." : "Recording saved locally.");
+      trackDraftSessionSaved({
+        session_length: sessionMetadata?.sessionAttributes?.duration,
+        options: recordingOptionsToSave,
+        type: SessionSaveMode.LOCAL,
+        source,
+        recording_mode: sessionMetadata?.recordingMode,
+      });
+      dispatch(sessionRecordingActions.setTrimmedSessiondata(null));
+      navigate(`${PATHS.SESSIONS.SAVED.ABSOLUTE}/${savedMetadata.id}`, {
+        state: { fromApp: true, viewAfterSave: true },
+      });
+      return savedMetadata;
+    },
+    [
+      dispatch,
+      navigate,
+      sessionAttributes,
+      sessionEvents,
+      sessionRecordingMetadata,
+      trimmedSessionData,
+    ]
+  );
+
   return {
     saveDraftSession: saveDraftSessionHandler,
+    saveDraftSessionLocally,
   };
 };

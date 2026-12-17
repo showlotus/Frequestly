@@ -20,7 +20,7 @@ import {
 import { redirectToSessionRecordingHome } from "utils/RedirectionUtils";
 import ShareRecordingModal from "views/features/sessions/ShareRecordingModal";
 import { trackSavedSessionViewed, trackSessionRecordingShareClicked } from "features/sessionBook/analytics";
-import { isAppOpenedInIframe } from "utils/AppUtils";
+import { isAppOpenedInIframe, isExtensionPage } from "utils/AppUtils";
 import { useMediaQuery } from "react-responsive";
 import { hideElement, showElement } from "utils/domUtils";
 import StaticSessionViewerBottomSheet from "features/sessionBook/components/SessionViewerBottomSheet/StaticSessionViewerBottomSheet";
@@ -57,6 +57,7 @@ export const SavedSessionViewer = () => {
   const bottomSheetLayoutBreakpoint = useMediaQuery({ query: "(max-width: 940px)" });
 
   const isInsideIframe = useMemo(isAppOpenedInIframe, []);
+  const isLocalMode = isExtensionPage();
 
   const handleCopySessionLink = useCallback(async () => {
     const result = await copyToClipBoard(window.location.href);
@@ -124,12 +125,20 @@ export const SavedSessionViewer = () => {
                   icon={<RiDeleteBin6Line />}
                 />
               </Tooltip>
-              <RQButton className="share-session-btn" icon={<MdOutlinePublic />} onClick={handleShareModalVisibiliity}>
-                Share session
-              </RQButton>
-              <RQButton className="share-session-btn" icon={<MdOutlineLink />} onClick={handleCopySessionLink}>
-                {isLinkCopied ? "Copied!" : "Copy Link"}
-              </RQButton>
+              {!isLocalMode && (
+                <>
+                  <RQButton
+                    className="share-session-btn"
+                    icon={<MdOutlinePublic />}
+                    onClick={handleShareModalVisibiliity}
+                  >
+                    Share session
+                  </RQButton>
+                  <RQButton className="share-session-btn" icon={<MdOutlineLink />} onClick={handleCopySessionLink}>
+                    {isLinkCopied ? "Copied!" : "Copy Link"}
+                  </RQButton>
+                </>
+              )}
               <SaveSessionButton />
             </div>
           </Conditional>
@@ -147,7 +156,7 @@ export const SavedSessionViewer = () => {
           </div>
         </BottomSheetLayout>
 
-        {isShareModalVisible ? (
+        {isShareModalVisible && !isLocalMode ? (
           <ShareRecordingModal
             isVisible={isShareModalVisible}
             setVisible={handleShareModalVisibiliity}

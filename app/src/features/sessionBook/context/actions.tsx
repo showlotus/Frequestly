@@ -2,6 +2,8 @@ import React, { createContext, useCallback, useContext } from "react";
 import { Modal } from "antd";
 import { RiErrorWarningLine } from "@react-icons/all-files/ri/RiErrorWarningLine";
 import { deleteRecording } from "views/features/sessions/api";
+import { deleteLocalSession } from "features/sessionBook/utils/localSessions";
+import { isExtensionPage } from "utils/AppUtils";
 
 type SessionsActionContextType = {
   handleDeleteSessionAction: (id: string, eventsFilePath: string, callback?: () => void) => void;
@@ -15,10 +17,15 @@ interface RulesProviderProps {
 
 export const SessionsActionContextProvider: React.FC<RulesProviderProps> = ({ children }) => {
   const handleDeleteSessionAction = useCallback((id: string, eventsFilePath: string, callback?: () => void) => {
+    const isLocalMode = isExtensionPage();
     Modal.confirm({
       title: "Confirm",
       icon: <RiErrorWarningLine className="anticon" />,
-      content: (
+      content: isLocalMode ? (
+        <div>
+          <p>Are you sure you want to delete this recording? It will be removed from local extension storage.</p>
+        </div>
+      ) : (
         <div>
           <p>
             Are you sure to delete this recording?
@@ -31,7 +38,11 @@ export const SessionsActionContextProvider: React.FC<RulesProviderProps> = ({ ch
       okText: "Delete",
       cancelText: "Cancel",
       onOk: async () => {
-        await deleteRecording(id, eventsFilePath);
+        if (isLocalMode) {
+          await deleteLocalSession(id);
+        } else {
+          await deleteRecording(id, eventsFilePath);
+        }
         callback?.();
       },
     });

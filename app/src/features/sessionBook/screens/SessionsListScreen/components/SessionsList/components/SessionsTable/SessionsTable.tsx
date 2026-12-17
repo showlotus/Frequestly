@@ -13,6 +13,7 @@ interface SessionsTableProps {
   handleUpdateSharingRecordId: (recordId: string) => void;
   handleShareModalVisibiliity: (isVisible: boolean) => void;
   handleUpdateSelectedRowVisibility: (visibility: string) => void;
+  isLocalSessionsMode?: boolean;
 }
 
 export const SessionsTable: React.FC<SessionsTableProps> = ({
@@ -21,12 +22,14 @@ export const SessionsTable: React.FC<SessionsTableProps> = ({
   handleUpdateSharingRecordId,
   handleShareModalVisibiliity,
   handleUpdateSelectedRowVisibility,
+  isLocalSessionsMode = false,
 }) => {
   const columns = useSessionsTableColumns({
     handleUpdateSharingRecordId,
     handleShareModalVisibiliity,
     handleUpdateSelectedRowVisibility,
     handleForceRender,
+    isLocalSessionsMode,
   });
 
   const isAppBannerVisible = useSelector(getIsAppBannerVisible);

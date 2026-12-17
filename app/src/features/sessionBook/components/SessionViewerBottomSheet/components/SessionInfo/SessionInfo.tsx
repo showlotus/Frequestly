@@ -38,7 +38,7 @@ export const SessionInfo: React.FC = () => {
   const handleSessionNameUpdate = useCallback(() => {
     if (recordingId && sessionMetadata?.name) {
       if (sessionMetadata?.name !== sessionName && sessionMetadata?.name.length > 0) {
-        updateSessionName(user?.details?.profile?.uid, recordingId, sessionName);
+        updateSessionName(user?.details?.profile?.uid, recordingId, sessionMetadata?.name);
         setSessionName(sessionMetadata?.name);
       }
     }

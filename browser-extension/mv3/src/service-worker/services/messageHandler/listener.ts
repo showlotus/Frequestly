@@ -33,6 +33,7 @@ import {
 import { sendMessageToApp } from "./sender";
 import { triggerOpenCurlModalMessage, updateExtensionStatus } from "../utils";
 import extensionIconManager from "../extensionIconManager";
+import config from "common/config";
 
 export const initExternalMessageListener = () => {
   chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) => {
@@ -280,11 +281,15 @@ export const initMessageHandler = () => {
 
       case EXTENSION_MESSAGES.IS_SESSION_REPLAY_ENABLED:
         getPopupConfig()
-          .then((config) => {
-            sendResponse(config?.session_replay === true);
+          .then((popupConfig) => {
+            const isEnabled =
+              popupConfig?.session_replay === undefined
+                ? Boolean(config.APP_IN_EXTENSION)
+                : popupConfig.session_replay === true;
+            sendResponse(isEnabled);
           })
           .catch(() => {
-            sendResponse(false);
+            sendResponse(Boolean(config.APP_IN_EXTENSION));
           });
         return true;
 

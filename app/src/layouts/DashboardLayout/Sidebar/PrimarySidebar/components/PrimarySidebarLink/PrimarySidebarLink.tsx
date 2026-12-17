@@ -1,5 +1,5 @@
 import React from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { PrimarySidebarItem } from "../../../type";
 
 export const PrimarySidebarLink: React.FC<PrimarySidebarItem> = ({
@@ -8,20 +8,31 @@ export const PrimarySidebarLink: React.FC<PrimarySidebarItem> = ({
   icon,
   activeColor = "var(--requestly-color-primary)",
   disabled,
-}) => (
-  <NavLink
-    to={path}
-    className={({ isActive }) => `primary-sidebar-link ${isActive ? "primary-sidebar-active-link" : ""}`}
-    aria-disabled={disabled || undefined}
-    onClick={disabled ? (e) => e.preventDefault() : undefined}
-    style={({ isActive }) => {
-      return {
-        borderLeftColor: isActive ? activeColor : null,
-        pointerEvents: disabled ? "none" : undefined,
-      };
-    }}
-  >
-    {icon}
-    <span className="link-title">{title}</span>
-  </NavLink>
-);
+  activePathPrefix,
+}) => {
+  const { pathname } = useLocation();
+  const isActiveByPrefix = activePathPrefix
+    ? pathname === activePathPrefix || pathname.startsWith(`${activePathPrefix}/`)
+    : false;
+
+  return (
+    <NavLink
+      to={path}
+      className={({ isActive }) =>
+        `primary-sidebar-link ${isActive || isActiveByPrefix ? "primary-sidebar-active-link" : ""}`
+      }
+      aria-disabled={disabled || undefined}
+      onClick={disabled ? (e) => e.preventDefault() : undefined}
+      style={({ isActive }) => {
+        const active = isActive || isActiveByPrefix;
+        return {
+          borderLeftColor: active ? activeColor : undefined,
+          pointerEvents: disabled ? "none" : undefined,
+        };
+      }}
+    >
+      {icon}
+      <span className="link-title">{title}</span>
+    </NavLink>
+  );
+};

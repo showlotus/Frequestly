@@ -3,6 +3,7 @@ import { Button, Col, Row, Switch, Typography, Tooltip } from "antd";
 import { getAppURL } from "../../../appUrl";
 import { safeCreateTab } from "../../../runtime";
 import { EVENT, sendEvent } from "../../events";
+import { getExtensionVersion } from "../../utils";
 
 interface PopupHeaderProps {
   isExtensionEnabled: boolean;
@@ -19,6 +20,7 @@ const PopupHeader: React.FC<PopupHeaderProps> = ({ isExtensionEnabled, handleTog
     <div className="popup-header">
       <div className="popup-header-workspace-section">
         <img className="product-logo" src="/resources/images/48x48.png" />
+        <span className="extension-version">v{getExtensionVersion()}</span>
       </div>
 
       <Row align="middle" gutter={16}>
