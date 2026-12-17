@@ -46,7 +46,9 @@ const loadPrivateKey = () => {
     return fs.readFileSync(keyFile, "utf8");
   }
 
-  console.warn("WARNING: CRX_PRIVATE_KEY not provided; generating a temporary key. Extension ID will change on every build.");
+  console.warn(
+    "WARNING: CRX_PRIVATE_KEY not provided; generating a temporary key. Extension ID will change on every build."
+  );
   return crypto.generateKeyPairSync("rsa", {
     modulusLength: 2048,
     privateKeyEncoding: { type: "pkcs8", format: "pem" },
@@ -83,13 +85,15 @@ const buildCrx = (zipBuffer, privateKeyOrKeyPair) => {
   const crxId = crypto.createHash("sha256").update(publicKeyDer).digest().subarray(0, 16);
   const signedHeaderData = encodeLengthDelimited(1, crxId);
 
-  const signatureInput = Buffer.concat([SIGNATURE_CONTEXT, uint32LE(signedHeaderData.length), signedHeaderData, zipBuffer]);
+  const signatureInput = Buffer.concat([
+    SIGNATURE_CONTEXT,
+    uint32LE(signedHeaderData.length),
+    signedHeaderData,
+    zipBuffer,
+  ]);
   const signature = crypto.sign("sha256", signatureInput, privateKey);
 
-  const proof = Buffer.concat([
-    encodeLengthDelimited(1, publicKeyDer),
-    encodeLengthDelimited(2, signature),
-  ]);
+  const proof = Buffer.concat([encodeLengthDelimited(1, publicKeyDer), encodeLengthDelimited(2, signature)]);
   const header = Buffer.concat([encodeLengthDelimited(2, proof), encodeLengthDelimited(10000, signedHeaderData)]);
 
   return {
@@ -130,7 +134,59 @@ const verifyCrx = (filePath, expectedVersion) => {
     throw new Error(`Manifest version ${manifest.version} does not match ${expectedVersion}`);
   }
 
-  console.log(`Verified ${filePath}: ${buffer.length} bytes, header ${headerSize} bytes, zip payload ${payload.length} bytes`);
+  console.log(
+    `Verified ${filePath}: ${buffer.length} bytes, header ${headerSize} bytes, zip payload ${payload.length} bytes`
+  );
+};
+
+const readZipEntryNames = (buffer) => {
+  const EOCD_SIGNATURE = 0x06054b50;
+  let eocdOffset = -1;
+  const minOffset = Math.max(0, buffer.length - 22 - 0xffff);
+  for (let i = buffer.length - 22; i >= minOffset; i--) {
+    if (buffer.readUInt32LE(i) === EOCD_SIGNATURE) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  if (eocdOffset === -1) {
+    throw new Error("Invalid zip: EOCD not found");
+  }
+
+  const entryCount = buffer.readUInt16LE(eocdOffset + 10);
+  let offset = buffer.readUInt32LE(eocdOffset + 16);
+  const names = [];
+  for (let i = 0; i < entryCount; i++) {
+    if (buffer.readUInt32LE(offset) !== 0x02014b50) {
+      throw new Error("Invalid zip: central directory entry not found");
+    }
+    const nameLength = buffer.readUInt16LE(offset + 28);
+    const extraLength = buffer.readUInt16LE(offset + 30);
+    const commentLength = buffer.readUInt16LE(offset + 32);
+    names.push(buffer.toString("utf8", offset + 46, offset + 46 + nameLength));
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+  return names;
+};
+
+const verifyZip = (filePath, expectedVersion) => {
+  const buffer = fs.readFileSync(filePath);
+  if (buffer.subarray(0, 4).toString("hex") !== "504b0304") {
+    throw new Error("Invalid zip header");
+  }
+
+  const names = readZipEntryNames(buffer);
+  if (!names.includes("manifest.json")) {
+    throw new Error("Zip root is missing manifest.json");
+  }
+
+  const manifestPath = path.join("dist", "manifest.json");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  if (manifest.version !== expectedVersion) {
+    throw new Error(`Manifest version ${manifest.version} does not match ${expectedVersion}`);
+  }
+
+  console.log(`Verified ${filePath}: ${buffer.length} bytes, ${names.length} entries, manifest.json at zip root`);
 };
 
 const main = async () => {
@@ -156,9 +212,14 @@ const main = async () => {
   fs.mkdirSync(outputDir, { recursive: true });
   const crxFile = path.join(outputDir, `requestly_v${version}.crx`);
   fs.writeFileSync(crxFile, buffer);
-
   verifyCrx(crxFile, version);
+
+  const zipFile = path.join(outputDir, `requestly_v${version}.zip`);
+  fs.writeFileSync(zipFile, zipBuffer);
+  verifyZip(zipFile, version);
+
   console.log(`Generated ${crxFile}: ${buffer.length} bytes`);
+  console.log(`Generated ${zipFile}: ${zipBuffer.length} bytes`);
   console.log(`Extension ID: ${getExtensionId(crxId)}`);
 };
 

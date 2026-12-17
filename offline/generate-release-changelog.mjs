@@ -49,11 +49,7 @@ const getPreviousTag = () => {
   }
 };
 
-const NOISE_COMMIT_PATTERNS = [
-  /^docs\(changelog\):/i,
-  /^chore\(release\):/i,
-  /^Requestly v\d+\.\d+\.\d+ released$/i,
-];
+const NOISE_COMMIT_PATTERNS = [/^docs\(changelog\):/i, /^chore\(release\):/i, /^Requestly v\d+\.\d+\.\d+ released$/i];
 
 const previousTag = getPreviousTag();
 const range = previousTag ? `${previousTag}..${tag}` : tag;
@@ -65,12 +61,21 @@ const logs = runGit(["log", "--no-merges", "--pretty=format:%s", range])
   .filter((line) => !NOISE_COMMIT_PATTERNS.some((pattern) => pattern.test(line)));
 
 const generateReleaseNotes = (notesPath) => {
-  const changes = logs.length
-    ? logs.map((log) => `- ${log}`).join("\n")
-    : "- No user-facing changes in this release.";
+  const changes = logs.length ? logs.map((log) => `- ${log}`).join("\n") : "- No user-facing changes in this release.";
 
   const previousLine = previousTag ? `\n**Previous tag:** \`${previousTag}\`\n` : "";
-  const body = `## What's Changed\n\n${changes}\n${previousLine}`;
+  const installGuide = `## Installation
+
+Use \`requestly_v${version}.zip\` (recommended):
+
+1. Download the zip file.
+2. Open \`chrome://extensions\` and enable **Developer mode**.
+3. Drag the zip onto the page, or unzip it and click **Load unpacked** selecting the folder containing \`manifest.json\`.
+
+The \`.crx\` file requires a Chrome Web Store publisher proof and cannot be installed from a direct download.
+
+`;
+  const body = `## What's Changed\n\n${changes}\n${previousLine}${installGuide}`;
 
   fs.mkdirSync(path.dirname(notesPath), { recursive: true });
   fs.writeFileSync(notesPath, body);

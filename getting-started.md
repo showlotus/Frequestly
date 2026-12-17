@@ -32,7 +32,7 @@ See [offline/README.md](./offline/README.md) for the full build flow, usage, and
 
 ## Release
 
-Push a `v*` tag (for example `v26.12.15`) to trigger the GitHub Actions workflow, which builds the embedded extension as `requestly_v<version>.crx` and publishes it to a GitHub Release.
+Push a `v*` tag (for example `v26.12.15`) to trigger the GitHub Actions workflow, which builds the embedded extension as `requestly_v<version>.crx` and `requestly_v<version>.zip` and publishes them to a GitHub Release. Use the `.zip` with **Load unpacked** (or drag it onto `chrome://extensions`); the `.crx` cannot be installed directly because Chrome requires a Web Store publisher proof.
 
 ## Develop individual modules
 

@@ -70,7 +70,10 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="${{ steps.version.outputs.version }}"
-          [ -f "browser-extension/mv3/builds/requestly_v${VERSION}.crx" ]
+          CRX_ASSET="browser-extension/mv3/builds/requestly_v${VERSION}.crx"
+          ZIP_ASSET="browser-extension/mv3/builds/requestly_v${VERSION}.zip"
+          [ -f "$CRX_ASSET" ]
+          [ -f "$ZIP_ASSET" ]
           node - <<'NODE'
           const fs = require("fs");
           const dist = "browser-extension/mv3/dist";
@@ -99,19 +102,20 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="${{ steps.version.outputs.version }}"
-          ASSET="browser-extension/mv3/builds/requestly_v${VERSION}.crx"
-          if [ ! -f "$ASSET" ]; then
-            echo "::error::Missing release asset $ASSET"
+          CRX_ASSET="browser-extension/mv3/builds/requestly_v${VERSION}.crx"
+          ZIP_ASSET="browser-extension/mv3/builds/requestly_v${VERSION}.zip"
+          if [ ! -f "$CRX_ASSET" ] || [ ! -f "$ZIP_ASSET" ]; then
+            echo "::error::Missing release asset $CRX_ASSET or $ZIP_ASSET"
             exit 1
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             for asset in $(gh release view "$TAG" --json assets --jq '.assets[].name'); do
               gh release delete-asset "$TAG" "$asset" --yes
             done
-            gh release upload "$TAG" "$ASSET" --clobber
+            gh release upload "$TAG" "$CRX_ASSET" "$ZIP_ASSET" --clobber
             gh release edit "$TAG" --notes-file release-notes.md
           else
-            gh release create "$TAG" "$ASSET" --title "$TAG" --notes-file release-notes.md
+            gh release create "$TAG" "$CRX_ASSET" "$ZIP_ASSET" --title "$TAG" --notes-file release-notes.md
           fi
 
       - name: Commit changelog and version updates
