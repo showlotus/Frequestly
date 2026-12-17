@@ -26,7 +26,7 @@ Build the web app in embedded mode together with the browser extension (no local
 bash build.sh
 ```
 
-Then load `browser-extension/mv3/dist` in `chrome://extensions` with Developer mode enabled. Click **Open app** in the extension popup.
+Then load `browser-extension/mv3/dist` in `chrome://extensions` with Developer mode enabled. Click **Open dashboard** in the extension popup.
 
 See [offline/README.md](./offline/README.md) for the full build flow, usage, and known limitations.
 

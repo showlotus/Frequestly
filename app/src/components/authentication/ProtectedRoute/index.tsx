@@ -1,5 +1,8 @@
 import React, { ComponentType } from "react";
 import { useSelector } from "react-redux";
+import { Navigate } from "react-router-dom";
+import PATHS from "config/constants/sub/paths";
+import { isExtensionPage } from "utils/AppUtils";
 // UTILS
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
 // SUB COMPONENTS
@@ -25,6 +28,10 @@ function ProtectedRoute<P>({
   // Global State
   const user = useSelector(getUserAuthDetails);
   const isPremiumUser = !!user.details?.isPremium;
+
+  if (!user.loggedIn && isExtensionPage()) {
+    return <Navigate to={PATHS.HOME.ABSOLUTE} replace />;
+  }
 
   return (
     <React.Fragment>

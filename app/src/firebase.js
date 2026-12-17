@@ -1,7 +1,7 @@
 // import * as firebase from "firebase/app";
 import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator } from "firebase/auth";
-import { getDatabase, connectDatabaseEmulator } from "firebase/database";
+import { getDatabase, connectDatabaseEmulator, forceWebSockets } from "firebase/database";
 import { getFirestore, connectFirestoreEmulator } from "firebase/firestore";
 import { getStorage, connectStorageEmulator } from "firebase/storage";
 import { getFunctions, connectFunctionsEmulator } from "firebase/functions";
@@ -15,6 +15,10 @@ const firebaseApp = initializeApp({
   storageBucket: process.env.VITE_REACT_APP_FIREBASE_STORAGE_BUCKET,
   messagingSenderId: process.env.VITE_REACT_APP_FIREBASE_MESSAGING_SENDER_ID,
 });
+
+if (window.location.protocol === "chrome-extension:") {
+  forceWebSockets();
+}
 
 if (isBackendEnvEmulator()) {
   if (window.location.host.includes("localhost") || window.location.host.includes("127.0.0.1")) {

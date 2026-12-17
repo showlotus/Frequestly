@@ -1,4 +1,4 @@
-import { RouteObject } from "react-router-dom";
+import { Navigate, RouteObject } from "react-router-dom";
 import DashboardLayout from "../layouts/DashboardLayout";
 import FullScreenLayout from "layouts/FullScreenLayout";
 import PATHS from "config/constants/sub/paths";
@@ -24,6 +24,30 @@ import RouterError from "components/misc/PageError/RouterError";
 import { BStackAuthStart } from "features/onboarding/screens/BStackAuthStart/BStackAuthStart";
 import ExtensionInstalledScreen from "views/misc/ExtensionInstalledScreen/";
 import AutomationTemplate from "views/misc/Automation/layout";
+import { isExtensionPage } from "utils/AppUtils";
+
+const EXTENSION_AUTH_REDIRECT_PATHS = [
+  PATHS.AUTH.LOGIN.RELATIVE,
+  PATHS.AUTH.SIGN_IN.RELATIVE,
+  PATHS.AUTH.DEKSTOP_SIGN_IN.RELATIVE,
+  PATHS.AUTH.SIGN_UP.RELATIVE,
+  PATHS.AUTH.FORGOT_PASSWORD.RELATIVE,
+  PATHS.AUTH.EMAIL_ACTION.RELATIVE,
+  PATHS.AUTH.RESET_PASSWORD.RELATIVE,
+  PATHS.AUTH.VERIFY_EMAIL.RELATIVE,
+  PATHS.AUTH.EMAIL_LINK_SIGNIN.RELATIVE,
+];
+
+const getAuthRoutes = (): RouteObject[] => {
+  if (!isExtensionPage()) {
+    return authRoutes;
+  }
+
+  return EXTENSION_AUTH_REDIRECT_PATHS.map((path) => ({
+    path,
+    element: <Navigate to={PATHS.HOME.ABSOLUTE} replace />,
+  }));
+};
 
 export const routesV2: RouteObject[] = [
   /** Misc **/
@@ -54,7 +78,7 @@ export const routesV2: RouteObject[] = [
           ...sessionRoutes,
           ...apiClientRoutes,
           ...accountRoutes,
-          ...authRoutes,
+          ...getAuthRoutes(),
           ...desktopRoutes,
           ...mockServerRoutes,
           ...onboardingRoutes,
@@ -76,7 +100,7 @@ export const routesV2: RouteObject[] = [
         children: [
           {
             path: PATHS.AUTH.START.RELATIVE,
-            element: <BStackAuthStart />,
+            element: isExtensionPage() ? <Navigate to={PATHS.HOME.ABSOLUTE} replace /> : <BStackAuthStart />,
           },
         ],
       },

@@ -15,5 +15,5 @@ export const colors = {
   componentBackground: "#323337",
   componentDarkBackground: "#212121",
   selectedItemBackground: "#3f4044",
-  modalBackdrop: "rgba(13, 13, 16, 0.85)",
+  modalBackdrop: "rgba(13, 13, 16, 0.65)",
 };

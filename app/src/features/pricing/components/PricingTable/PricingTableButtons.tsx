@@ -25,6 +25,7 @@ import { CONSTANTS as GLOBAL_CONSTANTS } from "@requestly/requestly-core";
 import { trackSignUpButtonClicked } from "modules/analytics/events/common/auth/signup";
 import { SOURCE } from "modules/analytics/events/common/constants";
 import LINKS from "config/constants/sub/links";
+import { isExtensionPage } from "utils/AppUtils";
 
 const CTA_ONCLICK_FUNCTIONS = {
   MANAGE_SUBSCRIPTION: "manage-subscription",
@@ -205,6 +206,10 @@ export const PricingTableButtons: React.FC<PricingTableButtonsProps> = ({
   const userPlanType = ["team", "individual"].includes(user?.details?.planDetails?.type ?? "")
     ? user?.details?.planDetails?.type
     : "individual";
+
+  if (isExtensionPage() && !user?.details?.isLoggedIn) {
+    return null;
+  }
 
   const redirectToCheckoutUrl = (url: string) => {
     const newTab = appMode === GLOBAL_CONSTANTS.APP_MODES.DESKTOP;

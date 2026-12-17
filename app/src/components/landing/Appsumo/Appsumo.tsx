@@ -251,7 +251,6 @@ const AppSumoModal: React.FC = () => {
       open={true}
       closable={false}
       maskClosable={false}
-      maskStyle={{ background: "#0d0d10ef" }}
       keyboard={false}
     >
       <>

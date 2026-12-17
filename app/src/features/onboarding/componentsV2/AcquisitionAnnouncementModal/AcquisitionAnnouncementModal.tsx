@@ -67,7 +67,6 @@ export const AcquisitionAnnouncementModal = () => {
       closable={false}
       maskClosable={false}
       className="rq-acquisition-announcement-modal"
-      maskStyle={{ background: "rgba(0, 0, 0, 0.7)" }}
     >
       <div className="rq-acquisition-announcement-modal__header">
         <RQButton

@@ -12,6 +12,7 @@ import {
   trackAppUpdateNotificationViewed,
 } from "./analytics";
 import * as Sentry from "@sentry/react";
+import { isExtensionPage } from "utils/AppUtils";
 
 type AppVersions = {
   latestAppVersion: string;
@@ -45,6 +46,10 @@ export const AppUpdateNotifier: React.FC = () => {
   const [showRefreshOption, setShowRefreshOption] = useState(false);
 
   useEffect(() => {
+    if (isExtensionPage()) {
+      return;
+    }
+
     const database = getDatabase(firebaseApp);
     const appDataRef = ref(database, "_appData");
 

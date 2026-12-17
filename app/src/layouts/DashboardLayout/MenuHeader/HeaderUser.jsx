@@ -19,7 +19,7 @@ import { SOURCE } from "modules/analytics/events/common/constants";
 import { parseGravatarImage } from "utils/Misc";
 import { trackHeaderClicked } from "modules/analytics/events/common/onboarding/header";
 import { trackUpgradeClicked } from "modules/analytics/events/misc/monetizationExperiment";
-import { getAppFlavour } from "utils/AppUtils";
+import { getAppFlavour, isExtensionPage } from "utils/AppUtils";
 import { CONSTANTS as GLOBAL_CONSTANTS } from "@requestly/requestly-core";
 import { isSafariBrowser } from "actions/ExtensionActions";
 import { isActiveWorkspaceShared } from "store/slices/workspaces/selectors";
@@ -154,6 +154,10 @@ export default function HeaderUser() {
       handleAuthButtonClick(APP_CONSTANTS.AUTH.ACTION_LABELS.SIGN_UP);
     }
   };
+
+  if (isExtensionPage() && !user.loggedIn) {
+    return null;
+  }
 
   return hideUserDropDown ? null : (
     <section>

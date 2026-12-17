@@ -12,6 +12,7 @@ import {
 
 import { TooltipPlacement } from "antd/lib/tooltip";
 import { trackSignUpButtonClicked } from "modules/analytics/events/common/auth/signup";
+import { isExtensionPage } from "utils/AppUtils";
 import "./popover.scss";
 
 interface Props {
@@ -40,6 +41,10 @@ export const AuthConfirmationPopover: React.FC<Props> = ({
   const dispatch = useDispatch();
   const flag = useRef(null);
   flag.current = false;
+
+  if (isExtensionPage()) {
+    return children;
+  }
 
   const openAuthModal = () => {
     trackSignUpButtonClicked(source);

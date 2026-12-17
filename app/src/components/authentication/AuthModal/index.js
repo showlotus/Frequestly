@@ -48,7 +48,6 @@ const AuthModal = ({
         footer={null}
         centered={true}
         closeIcon={null}
-        maskStyle={{ background: "#0d0d10f9" }}
         bodyStyle={{ padding: "0" }}
         wrapClassName="auth-modal-wrapper"
         closable={false}

@@ -106,4 +106,4 @@ NODE
 echo
 echo "Build complete (embedded app, no local server required)"
 echo "Extension: $ROOT/browser-extension/mv3/dist"
-echo "Load it in chrome://extensions, then click 'Open app' in the popup."
+echo "Load it in chrome://extensions, then click 'Open dashboard' in the popup."

@@ -19,6 +19,7 @@ import NetworkIcon from "/assets/media/common/feature_network.svg";
 import RulesIcon from "/assets/media/common/feature_rules.svg";
 import ApiIcon from "/assets/media/common/feature_apis.svg";
 import FilesIcon from "/assets/media/common/feature_files.svg";
+import SessionsIcon from "/assets/media/common/feature_sessions.svg";
 
 import "./PrimarySidebar.css";
 
@@ -27,6 +28,7 @@ enum SidebarItemKey {
   NETWORK = "network",
   NETWORK_INSPECTOR = "network_inspector",
   RULES = "rules",
+  SESSIONS = "sessions",
   APIs = "apis",
   FILES = "files",
 }
@@ -36,6 +38,7 @@ const LocalWorkspaceSidebarOrder = [
   SidebarItemKey.NETWORK,
   SidebarItemKey.APIs,
   SidebarItemKey.RULES,
+  SidebarItemKey.SESSIONS,
   SidebarItemKey.FILES,
 ];
 
@@ -44,6 +47,7 @@ const defaultSidebarOrder = [
   SidebarItemKey.NETWORK,
   SidebarItemKey.NETWORK_INSPECTOR,
   SidebarItemKey.RULES,
+  SidebarItemKey.SESSIONS,
   SidebarItemKey.APIs,
   SidebarItemKey.FILES,
 ];
@@ -102,6 +106,13 @@ export const PrimarySidebar: React.FC = () => {
           </>
         ),
         disabled: isLocalSyncEnabled,
+      },
+      [SidebarItemKey.SESSIONS]: {
+        id: 6,
+        title: "Sessions",
+        path: PATHS.SESSIONS.ABSOLUTE,
+        icon: <img src={SessionsIcon} alt="sessions" />,
+        display: appMode === GLOBAL_CONSTANTS.APP_MODES.EXTENSION && !isSafariBrowser(),
       },
       [SidebarItemKey.APIs]: {
         id: 4,

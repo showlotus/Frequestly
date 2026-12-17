@@ -80,7 +80,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       footer={null}
       className="rq-auth-modal"
       wrapClassName="rq-auth-modal-wrapper"
-      maskStyle={{ background: "#1a1a1a" }}
     >
       <>
         <AuthScreenContextProvider

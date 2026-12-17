@@ -21,7 +21,6 @@ export const RequestBillingTeamAccessReminder = () => {
   const user = useSelector(getUserAuthDetails);
   const billingTeams = useSelector(getAvailableBillingTeams);
   const [isModalVisible, setIsModalVisible] = useState(false);
-  const [isModalClosable, setIsModalClosable] = useState(true);
 
   const emailSubject = "Request a new Billing Team";
   const emailBody = `Hey Requestly Team\n\n We'd like to setup a new Billing Team. Could you please assist with the next step here?\n\nThanks\n${user?.details?.profile?.displayName}`;
@@ -56,7 +55,6 @@ export const RequestBillingTeamAccessReminder = () => {
       const persistenceDate = new Date(joinTeamReminder.persistenceDate);
 
       if (currentDate >= persistenceDate) {
-        setIsModalClosable(false);
         setTimeout(() => {
           setIsModalVisible(true);
         }, 4000);
@@ -88,9 +86,6 @@ export const RequestBillingTeamAccessReminder = () => {
 
   return (
     <Modal
-      maskStyle={{
-        backgroundColor: !isModalClosable ? "#111111" : "auto",
-      }}
       keyboard={false}
       maskClosable={false}
       closable={false}

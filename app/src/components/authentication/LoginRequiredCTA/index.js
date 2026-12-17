@@ -2,9 +2,16 @@ import React from "react";
 import ProCard from "@ant-design/pro-card";
 import { Row, Col } from "antd";
 import Jumbotron from "components/bootstrap-legacy/jumbotron";
+import { Navigate } from "react-router-dom";
+import PATHS from "config/constants/sub/paths";
+import { isExtensionPage } from "utils/AppUtils";
 import AuthButtons from "./AuthButtons";
 
 const LoginRequiredCTA = ({ src, hardRedirect }) => {
+  if (isExtensionPage()) {
+    return <Navigate to={PATHS.HOME.ABSOLUTE} replace />;
+  }
+
   return (
     <React.Fragment>
       <ProCard className="primary-card github-like-border login-required-view">

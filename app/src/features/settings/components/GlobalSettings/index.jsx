@@ -15,10 +15,12 @@ import { BlockList } from "./components/BlockListSettings/BlockListSettings";
 import { SafariLimitedSupportView } from "componentsV2/SafariExtension/SafariLimitedSupportView";
 import { PopupConfig } from "./components/PopupConfig/PopupConfig";
 import { AIConsentSetting } from "./components/AIConsentSetting/AIConsentSetting";
+import { isExtensionPage } from "utils/AppUtils";
 
 export const GlobalSettings = () => {
   const user = useSelector(getUserAuthDetails);
   const appMode = useSelector(getAppMode);
+  const isExtension = isExtensionPage();
 
   const isImplicitTestThisRuleCompatible = useMemo(
     () => isFeatureCompatible(APP_CONSTANTS.FEATURES.IMPLICIT_TEST_THIS_RULE),
@@ -41,11 +43,15 @@ export const GlobalSettings = () => {
         <p className="text-gray text-sm settings-caption">
           Please enable the following settings to get the best experience
         </p>
-        <div>
-          <RulesSyncing />
-          {user?.loggedIn ? <DataCollection /> : null}
-        </div>
-        <AIConsentSetting />
+        {!isExtension && (
+          <>
+            <div>
+              <RulesSyncing />
+              {user?.loggedIn ? <DataCollection /> : null}
+            </div>
+            <AIConsentSetting />
+          </>
+        )}
         {appMode === GLOBAL_CONSTANTS.APP_MODES.EXTENSION && isImplicitTestThisRuleCompatible ? (
           <ImplicitRuleTesting />
         ) : null}

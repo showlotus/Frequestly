@@ -26,7 +26,7 @@ The script builds the web app in embedded mode, builds the browser extension, an
 
 1. Open `chrome://extensions` (or `edge://extensions`) and enable Developer mode.
 2. Choose **Load unpacked** and select `browser-extension/mv3/dist`.
-3. Click **Open app** in the extension popup (or open the extension options page).
+3. Click **Open dashboard** in the extension popup (or open the extension options page).
 
 The app then runs from `chrome-extension://<extension-id>/index.html` with no local server required. See [offline/README.md](./offline/README.md) for details, known limitations, and the verification checklist.
 

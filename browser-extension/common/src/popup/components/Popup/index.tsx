@@ -13,7 +13,6 @@ import DesktopAppProxy from "../DesktopAppProxy/DesktopAppProxy";
 import { ConnectedToDesktopView } from "../DesktopAppProxy/components/ConnectedToDesktopView/ConnectedToDesktopView";
 import "./popup.css";
 import { message } from "antd";
-import { ApiClientContainer } from "../ApiClientContainer/ApiClientContainer";
 
 const Popup: React.FC = () => {
   const [ifNoRulesPresent, setIfNoRulesPresent] = useState<boolean>(true);
@@ -141,7 +140,6 @@ const Popup: React.FC = () => {
                         isDesktopAppOpen={isDesktopAppOpen}
                       />
                     )}
-                    <ApiClientContainer />
                   </div>
                 </>
               )}

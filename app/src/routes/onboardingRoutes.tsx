@@ -7,7 +7,7 @@ export const onboardingRoutes: RouteObject[] = [
     element: <Navigate to={PATHS.RULES.MY_RULES.ABSOLUTE} />,
   },
   {
-    path: PATHS.RULES.CREATE + "*",
+    path: PATHS.RULES.CREATE + "/*",
     element: <Navigate to={PATHS.RULES.MY_RULES.ABSOLUTE} state={{ from: PATHS.RULES.CREATE }} />,
   },
   {

@@ -139,7 +139,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
       width={1180}
       className="pricing-modal"
       maskClosable={false}
-      maskStyle={{ backdropFilter: "blur(4px)", background: "none" }}
+      maskStyle={{ backdropFilter: "blur(4px)" }}
       closeIcon={<RQButton iconOnly icon={<CloseOutlined className="pricing-modal-close-icon" />} />}
     >
       <div className="pricing-modal-wrapper">

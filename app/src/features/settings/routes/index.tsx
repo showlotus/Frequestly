@@ -15,7 +15,7 @@ import Profile from "../components/Profile/ManageAccount";
 import { BillingTeamDetails } from "../components/BillingTeam/components/BillingDetails";
 import { BillingList } from "../components/BillingTeam/components/BillingList";
 import { UserPlanDetails } from "../components/BillingTeam/components/UserPlanDetails";
-import { isDesktopMode } from "utils/AppUtils";
+import { isDesktopMode, isExtensionPage } from "utils/AppUtils";
 import Secrets from "features/settings/secrets-manager";
 import SecretsLayout from "../secrets-manager/SecretsLayout";
 import ManageProviders from "../secrets-manager/ManageProviders/Index";
@@ -67,7 +67,13 @@ export const settingRoutes: RouteObject[] = [
 
       {
         path: PATHS.SETTINGS.SESSION_BOOK.RELATIVE,
-        element: (
+        element: isExtensionPage() ? (
+          isSessionsNewSettingsPageCompatible ? (
+            <SessionsSettings />
+          ) : (
+            <ConfigurationPage />
+          )
+        ) : (
           <ProtectedRoute component={isSessionsNewSettingsPageCompatible ? SessionsSettings : ConfigurationPage} />
         ),
       },

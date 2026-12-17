@@ -10,6 +10,7 @@ import { getAppMode } from "store/selectors";
 import { globalActions } from "store/slices/global/slice";
 import { useIsAuthSkipped } from "hooks";
 import { shouldShowOnboarding } from "features/onboarding/utils";
+import { isExtensionPage } from "utils/AppUtils";
 import { trackAuthModalShownEvent } from "modules/analytics/events/common/auth/authModal";
 import { CONSTANTS as GLOBAL_CONSTANTS } from "@requestly/requestly-core";
 import { SOURCE } from "modules/analytics/events/common/constants";
@@ -21,6 +22,7 @@ export const OnboardingModal = () => {
   const user = useSelector(getUserAuthDetails);
   const [isModalVisible, setIsModalVisible] = useState(false);
   const isAuthSkipped = useIsAuthSkipped();
+  const shouldSkipAuth = isAuthSkipped || isExtensionPage();
 
   useEffect(() => {
     if (user.loggedIn) {
@@ -30,14 +32,15 @@ export const OnboardingModal = () => {
   }, [user.loggedIn, dispatch]);
 
   useEffect(() => {
+    if (shouldSkipAuth) {
+      dispatch(globalActions.updateIsOnboardingCompleted(true));
+      return;
+    }
+
     getAndUpdateInstallationDate(appMode, false, false)
       .then((install_date) => {
         if (install_date) {
           if (new Date(install_date) >= new Date("2025-02-07") && !user.loggedIn) {
-            if (isAuthSkipped) {
-              dispatch(globalActions.updateIsOnboardingCompleted(true));
-              return;
-            }
             setIsModalVisible(true);
 
             const eventType =
@@ -49,13 +52,12 @@ export const OnboardingModal = () => {
       .catch((err) => {
         console.error(err);
       });
-  }, [appMode, dispatch, isAuthSkipped, user.loggedIn]);
+  }, [appMode, dispatch, shouldSkipAuth, user.loggedIn]);
 
-  if (!user.loggedIn && shouldShowOnboarding()) {
+  if (!user.loggedIn && !shouldSkipAuth && shouldShowOnboarding()) {
     return (
       <Modal
         open={isModalVisible}
-        maskStyle={{ background: "#1a1a1a" }}
         footer={null}
         wrapClassName="rq-onboarding-modal"
         closable={false}

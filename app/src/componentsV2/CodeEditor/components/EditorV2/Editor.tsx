@@ -407,7 +407,6 @@ const Editor: React.FC<EditorProps> = ({
         closeIcon={null}
         maskClosable={false}
         wrapClassName="code-editor-fullscreen-modal"
-        maskStyle={{ background: "var(--requestly-color-surface-0, #212121)" }}
         footer={<div className="code-editor-character-count">{getByteSize(value)} characters</div>}
       >
         {!hideToolbar && toolbar}

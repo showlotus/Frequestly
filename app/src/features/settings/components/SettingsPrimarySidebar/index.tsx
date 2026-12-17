@@ -18,6 +18,7 @@ import { isCompanyEmail } from "utils/mailCheckerUtils";
 import { getAvailableBillingTeams } from "store/features/billing/selectors";
 import { isFeatureCompatible } from "utils/CompatibilityUtils";
 import FEATURES from "config/constants/sub/features";
+import { isExtensionPage } from "utils/AppUtils";
 
 const { PATHS } = APP_CONSTANTS;
 
@@ -119,6 +120,15 @@ export const SettingsPrimarySidebar: React.FC = () => {
     ]
   );
 
+  const visibleSidebarItems = isExtensionPage()
+    ? sidebarItems
+        .filter((item) => item.id === "app_settings")
+        .map((item) => ({
+          ...item,
+          children: item.children.filter((child) => child.id === "global" || child.id === "sessionBook"),
+        }))
+    : sidebarItems;
+
   return (
     <Col
       className={`settings-primary-sidebar ${appMode === GLOBAL_CONSTANTS.APP_MODES.DESKTOP ? "app-mode-desktop" : ""}`}
@@ -144,7 +154,7 @@ export const SettingsPrimarySidebar: React.FC = () => {
       <Row className="settings-primary-sidebar-title">Settings</Row>
 
       <Col className="mt-16">
-        {sidebarItems.map((item) => {
+        {visibleSidebarItems.map((item) => {
           return (
             <Col key={item.id} className="settings-primary-sidebar-section">
               <Row className="settings-primary-sidebar-section-header" gutter={8} align="middle">

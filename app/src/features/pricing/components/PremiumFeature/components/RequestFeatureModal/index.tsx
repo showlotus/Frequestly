@@ -236,7 +236,7 @@ export const RequestFeatureModal: React.FC<RequestFeatureModalProps> = ({
       footer={null}
       className="request-feature-modal"
       title={renderModalTitle()}
-      maskStyle={{ backdropFilter: "blur(4px)", background: "none" }}
+      maskStyle={{ backdropFilter: "blur(4px)" }}
       closeIcon={<RQButton type="default" iconOnly icon={<CloseOutlined />} />}
       maskClosable={false}
       zIndex={10010}

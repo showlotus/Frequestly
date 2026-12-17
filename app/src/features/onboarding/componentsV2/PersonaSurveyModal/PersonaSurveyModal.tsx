@@ -91,7 +91,6 @@ export const PersonaSurveyModal = () => {
       footer={null}
       className="rq-persona-survey-modal"
       closable={false}
-      maskStyle={{ background: "rgba(0, 0, 0, 0.7)" }}
     >
       <PersonaSurvey />
     </Modal>

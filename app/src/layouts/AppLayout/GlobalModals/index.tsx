@@ -4,11 +4,13 @@ import RQAuthModal from "components/authentication/AuthModal";
 import { useDispatch, useSelector } from "react-redux";
 import { globalActions } from "store/slices/global/slice";
 import { useIsBrowserStackIntegrationOn } from "hooks/useIsBrowserStackIntegrationOn";
+import { isExtensionPage } from "utils/AppUtils";
 
 export const GlobalModals = () => {
   const dispatch = useDispatch();
   const activeModals = useSelector(getActiveModals);
   const isBrowserstackIntegrationOn = useIsBrowserStackIntegrationOn();
+  const isExtension = isExtensionPage();
 
   const toggleAuthModal = () => {
     dispatch(globalActions.toggleActiveModal({ modalName: "authModal" }));
@@ -16,7 +18,7 @@ export const GlobalModals = () => {
 
   return (
     <>
-      {activeModals.authModal.isActive ? (
+      {!isExtension && activeModals.authModal.isActive ? (
         <>
           {isBrowserstackIntegrationOn ? (
             <AuthModal

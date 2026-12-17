@@ -43,7 +43,7 @@ const PopupHeader: React.FC<PopupHeaderProps> = ({ isExtensionEnabled, handleTog
         </Col>
         <Col>
           <Button type="primary" className="open-app-btn" onClick={onOpenAppButtonClick}>
-            Open app
+            Open dashboard
           </Button>
         </Col>
       </Row>

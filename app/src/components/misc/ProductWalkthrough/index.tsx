@@ -90,7 +90,7 @@ export const ProductWalkthrough: React.FC<TourProps> = ({
           }}
           styles={{
             options: {
-              overlayColor: "rgba(0, 0, 0, 0.38)",
+              overlayColor: "rgba(13, 13, 16, 0.65)",
               arrowColor: "#ff6905",
             },
           }}

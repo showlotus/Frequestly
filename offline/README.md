@@ -39,7 +39,7 @@ bash build.sh
 
 ## 使用
 
-- 点击扩展图标 → **Open app**
+- 点击扩展图标 → **Open dashboard**
 - 或 `chrome://extensions` → 扩展详情 → **扩展选项**
 - 第一次打开会在当前 tab 进入规则列表，无需登录
 - **不要登录**：未登录时规则保存在扩展本地；登录会启用云端同步
@@ -57,7 +57,7 @@ bash build.sh
 ## 验证
 
 1. 不启动任何本地服务，加载扩展
-2. 点击 popup 的 **Open app**，地址应为 `chrome-extension://...#/rules/my-rules`
+2. 点击 popup 的 **Open dashboard**，地址应为 `chrome-extension://...#/rules/my-rules`
 3. 页面不应跳转 `app.requestly.io`，控制台无内联脚本 CSP 报错
 4. 新建 Response 规则，保存并启用，无升级弹窗/注册墙
 5. 在测试页发起 `fetch`/`XHR`，响应被改写

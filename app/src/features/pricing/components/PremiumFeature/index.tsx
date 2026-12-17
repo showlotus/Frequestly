@@ -14,6 +14,7 @@ import { redirectToUrl } from "utils/RedirectionUtils";
 import LINKS from "config/constants/sub/links";
 import "./index.scss";
 import { isCompanyEmail } from "utils/mailCheckerUtils";
+import { isExtensionPage } from "utils/AppUtils";
 
 interface PremiumFeatureProps {
   onContinue?: () => void;
@@ -65,6 +66,25 @@ export const PremiumFeature: React.FC<PremiumFeatureProps> = ({
       setOpenPopup(false);
     };
   }, []);
+
+  if (isExtensionPage() && !user.loggedIn) {
+    return (
+      <>
+        {React.Children.map(children, (child) => {
+          if (!React.isValidElement(child)) {
+            return child;
+          }
+
+          return React.cloneElement(child as React.ReactElement<any>, {
+            onClick: (e: any) => {
+              onClickCallback?.(e);
+              onContinue?.();
+            },
+          });
+        })}
+      </>
+    );
+  }
 
   return (
     <>
