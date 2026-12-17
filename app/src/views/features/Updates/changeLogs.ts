@@ -9,6 +9,16 @@ const changeLogs: VersionedChangeLogs[] = [
     logs: [],
   },
   {
+    version: "26.12.17",
+    logs: [
+      "feat: Implement local session management and UI updates for extension mode",
+      "feat: enhance extension page handling and UI updates",
+      "chore: untrack .zcode from git",
+      "build: make embedded build the single default build.sh",
+      "fix: add .pem and .zcode to .gitignore",
+    ],
+  },
+  {
     version: "26.12.15",
     logs: [
       "feat: release embedded-only extension as CRX3",
